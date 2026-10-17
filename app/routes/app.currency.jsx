@@ -28,10 +28,6 @@ export const loader = async ({ request }) => {
     admin,
     ["currency_general", "currency_design", "settings_general"],
   );
-  console.log(
-    "Default Currency General",
-    await getDefaultCurrencyGeneral(admin),
-  );
   return {
     currentAppInstallationId,
     currencyGeneral:
@@ -263,31 +259,31 @@ export default function Currency() {
 
       <s-section>
         <CustomSection padding="none">
-            <ActiveCurrencies
-              handleChange={handleChange}
-              data={{ generalSettings, currencies }}
-            />
-            <s-stack paddingInlineEnd="large">
-              <s-divider />
-            </s-stack>
-            <LocationDetection
-              handleChange={handleChange}
-              data={{ generalSettings, currencies }}
-            />
-            <s-stack paddingInlineEnd="large">
-              <s-divider />
-            </s-stack>
-            <Behavior handleChange={handleChange} data={{ designSettings }} />
-            <s-stack paddingInlineEnd="large">
-              <s-divider />
-            </s-stack>
-            <PriceDisplayFormat
-              handleChange={handleChange}
-              data={{ generalSettings, currencies }}
-            />
-            {/* <s-stack paddingInlineEnd="large"><s-divider /></s-stack>
+          <ActiveCurrencies
+            handleChange={handleChange}
+            data={{ generalSettings, currencies }}
+          />
+          <s-stack paddingInlineEnd="large">
+            <s-divider />
+          </s-stack>
+          <LocationDetection
+            handleChange={handleChange}
+            data={{ generalSettings, currencies }}
+          />
+          <s-stack paddingInlineEnd="large">
+            <s-divider />
+          </s-stack>
+          <Behavior handleChange={handleChange} data={{ designSettings }} />
+          <s-stack paddingInlineEnd="large">
+            <s-divider />
+          </s-stack>
+          <PriceDisplayFormat
+            handleChange={handleChange}
+            data={{ generalSettings, currencies }}
+          />
+          {/* <s-stack paddingInlineEnd="large"><s-divider /></s-stack>
                         <ExchangeRates data={{ exchangeMeta }} />*/}
-          </CustomSection>
+        </CustomSection>
       </s-section>
     </s-page>
   );

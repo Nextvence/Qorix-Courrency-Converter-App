@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useState, useEffect } from "react";
 
 export default function CustomRange({
@@ -19,7 +20,7 @@ export default function CustomRange({
         setRangeValue(val);
         onChange(val);
     }
-    const className = label !== "" ? label.toLowerCase().replace(" ", "-") : `custom-range-${Math.random().toString(36).substring(2, 9)}`;
+    const className = label !== "" ? label.trim().toLowerCase().replace(/\s+/g, "-") : `custom-range-${Math.random().toString(36).substring(2, 9)}`;
     return (
         <div style={{ display: "grid", gap: "3px" }}>
             {label !== "" && <s-paragraph>{label}</s-paragraph>}

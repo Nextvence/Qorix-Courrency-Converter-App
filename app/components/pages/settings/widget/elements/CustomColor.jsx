@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useState, useEffect } from "react";
 
 export default function CustomColor({
@@ -15,7 +16,7 @@ export default function CustomColor({
         setColor(e.target.value);
         onChange(e.target.value);
     }
-    const id = label !== "" ? label.toLowerCase().replace(" ", "-") : `custom-color-${Math.random().toString(36).substring(2, 9)}`;
+    const id = label !== "" ? label.trim().toLowerCase().replace(/\s+/g, "-") : `custom-color-${Math.random().toString(36).substring(2, 9)}`;
     return (
         <div style={{ display: "grid", gap: "8px" }}>
             {label !== "" && <s-heading>{label}</s-heading>}

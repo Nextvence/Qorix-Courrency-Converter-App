@@ -23,6 +23,7 @@ import { getBillingMode } from "../utils/hybridBilling.server";
 import ReviewWidget from "../components/essentials/reviewModel.jsx";
 import { Text } from "@shopify/polaris";
 import { useAppBridge, SaveBar } from "@shopify/app-bridge-react";
+
 export const loader = async ({ request }) => {
   const { getAnalyticsSummary } = await import("../utils/analytics.server");
   const { admin } = await authenticate.admin(request);
@@ -45,7 +46,7 @@ export const loader = async ({ request }) => {
       }
     }`,
   );
-  // console.log("Billing info in loader:", billing);
+
   if (billing.status !== "ACTIVE") {
     const { search } = new URL(request.url);
     return redirect(`/app/manage-plan${search}`);
@@ -56,7 +57,7 @@ export const loader = async ({ request }) => {
   );
   const currencyFormats = await getCurrencyFormats(admin);
   const json = await response.json();
-  const shopDomain = json.data.shop.myshopifyDomain;
+  const shopDomain = json?.data?.shop?.url;
 
   const currentWeekStart = new Date();
   currentWeekStart.setHours(0, 0, 0, 0);
@@ -188,9 +189,10 @@ export default function Index() {
     loaderData.embedStatus == "ENABLED",
   );
   const activationUrl = `https://${loaderData?.shop?.myshopifyDomain}/admin/themes/current/editor?context=apps&template=index&activateAppId=${apiKey}/qorix-currency-converter-embed`;
-  
+
   const savedEnableCurrency = Boolean(loaderData.featureStatus?.enableCurrency);
-  const [currentEnableCurrency, setCurrentEnableCurrency] = useState(savedEnableCurrency);
+  const [currentEnableCurrency, setCurrentEnableCurrency] =
+    useState(savedEnableCurrency);
 
   useEffect(() => {
     setCurrentEnableCurrency(Boolean(loaderData.featureStatus?.enableCurrency));
@@ -206,9 +208,9 @@ export default function Index() {
   };
   // handle setup guide data end
 
-  const handleVerifyEmbedStatus = () => {
-    revalidator.revalidate();
-  };
+  // const handleVerifyEmbedStatus = () => {
+  //   revalidator.revalidate();
+  // };
 
   const isVerifyingEmbedStatus = revalidator.state === "loading";
   const isTogglingCurrencyStatus = toggleFetcher.state !== "idle";
@@ -285,7 +287,9 @@ export default function Index() {
           alignItems="center"
           justifyContent="space-between"
         >
-          <s-badge tone="success" size="large">Your Plan: {planName}</s-badge>
+          <s-badge tone="success" size="large">
+            Your Plan: {planName}
+          </s-badge>
           <s-button
             variant="primary"
             icon="store"
@@ -375,7 +379,7 @@ export default function Index() {
             href={!isAppEnabled ? activationUrl : undefined}
             target={!isAppEnabled ? "_blank" : undefined}
           >
-            {isAppEnabled ? "App embeded" : "Active app embed"}
+            {isAppEnabled ? "App embed is active" : "Activate app embed"}
           </s-button>
         )}
       </s-section>
@@ -397,7 +401,7 @@ export default function Index() {
       {/* app embed status section end */}
       <ReviewWidget />
       {/* analytics section start */}
- <p style={{ marginBlock: "16px" }}></p>
+      <p style={{ marginBlock: "16px" }}></p>
       <Analytics
         data={{
           analytics: loaderData.analytics,
