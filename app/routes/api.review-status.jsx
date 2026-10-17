@@ -12,7 +12,7 @@ export async function loader({ request }) {
     where: { shop },
   });
 
-  return ({ reviewed: record?.reviewed ?? false });
+  return { reviewed: record?.reviewed ?? false };
 }
 
 // POST /api/review-status
@@ -26,11 +26,11 @@ export async function action({ request }) {
   const ratingRaw = formData.get("rating");
   const rating = ratingRaw ? Number(ratingRaw) : null;
 
-  const record = await prisma.Review.upsert({
+  const record = await prisma.review.upsert({
     where: { shop },
     update: { reviewed: true, rating },
     create: { shop, reviewed: true, rating },
   });
 
-  return ({ success: true, reviewed: record.reviewed });
+  return { success: true, reviewed: record.reviewed };
 }
