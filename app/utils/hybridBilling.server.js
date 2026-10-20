@@ -1,5 +1,5 @@
-// utils/hybridBilling.server.js
 import prisma from "../db.server";
+import { authenticate } from "../shopify.server";
 import { getShopifyActivePlan } from "./activeSubscribe.server";
 
 const PLAN_NAMES = {
@@ -52,9 +52,7 @@ const billingMemoryCache = new Map();
 const CACHE_TTL_MS = 60 * 1000;
 
 export async function getBillingMode(request, options = {}) {
-  const { session } = await import("../shopify.server").then((m) =>
-    m.authenticate.admin(request)
-  );
+  const { session } = await authenticate.admin(request);
 
   const shop = session.shop;
   const now = Date.now();
