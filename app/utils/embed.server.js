@@ -25,7 +25,7 @@ export async function getMainThemeId(admin) {
 /**
  * Clean JSON string (remove comments, control chars)
  */
-function cleanJsonString(jsonString) {
+export function cleanJsonString(jsonString) {
   return jsonString.replace(
     /\/\*[\s\S]*?\*\/|(^|[^:\\])\/\/.*$/gm,
     "$1"
@@ -65,7 +65,7 @@ async function getThemeSettings(admin, themeId) {
 /**
  * Find your app embed block
  */
-function findEmbedBlock(settings, appHandle) {
+export function findEmbedBlock(settings, appHandle) {
   const blocks = settings?.current?.blocks || {};
   const embedBlock = Object.values(blocks).find(
     (block) =>
@@ -78,8 +78,8 @@ function findEmbedBlock(settings, appHandle) {
 /**
  * MAIN FUNCTION (reuse everywhere)
  */
-export async function getEmbedStatusForShop(admin, appHandle) {
-  const themeId = await getMainThemeId(admin);
+export async function getEmbedStatusForShop(admin, appHandle, cachedThemeId = null) {
+  const themeId = cachedThemeId || (await getMainThemeId(admin));
   if (!themeId) return "NOT_INSTALLED 1";
 
   const settings = await getThemeSettings(admin, themeId);

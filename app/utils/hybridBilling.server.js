@@ -26,42 +26,10 @@ function normalizePlanMode(planName) {
   return "FREE";
 }
 
-export async function getBillingMode(request) {
-  const { session } = await import("../shopify.server").then(m =>
-    m.authenticate.admin(request)
-  );
-
-  const shop = session.shop;
-
-  // 1. DB (fast)
-  const dbBilling = await prisma.shopBillingPolicy.findUnique({
-    where: { shop },
-  });
-
-  // 2. Shopify (truth)
-  const shopify = await getShopifyActivePlan(request);
-  // console.log("Shopify subscription info:", shopify);
-  // 3. Sync DB if mismatch
-  if (
-    dbBilling &&
-    shopify.activePlan &&
-    dbBilling.plan !== shopify.activePlan
-  ) {
-    await prisma.shopBillingPolicy.update({
-      where: { shop },
-      data: {
-        plan: shopify.activePlan,
-        status: shopify.activeStatus,
-      },
-    });
-  }
-
-  // 4. FINAL DECISION
-  const hasActiveSubscription = shopify.activeStatus === "ACTIVE" && shopify.activePlan;
-  const mode = hasActiveSubscription ? normalizePlanMode(shopify.activePlan) : "FREE";
-// temporarily disable plan differentiation until we have multiple plans to avoid confusion, will re-enable once we have more than 1 plan
-// const mode = hasActiveSubscription ? normalizePlanMode("Standard Plan") : "FREE";
-  const finalPlan = hasActiveSubscription ? shopify.activePlan : PLAN_NAMES.FREE;
+function formatBillingResult(planName, status) {
+  const hasActiveSubscription = status === "ACTIVE" && Boolean(planName);
+  const mode = hasActiveSubscription ? normalizePlanMode(planName) : "FREE";
+  const finalPlan = hasActiveSubscription ? planName : PLAN_NAMES.FREE;
   const finalStatus = hasActiveSubscription ? "ACTIVE" : "FREE";
   const isPaid = mode === "STANDARD" || mode === "PRO";
 
@@ -76,4 +44,66 @@ export async function getBillingMode(request) {
     isStandard: mode === "STANDARD",
     isPro: mode === "PRO",
   };
+}
+
+// In-memory cache for billing status: shop -> { data, timestamp }
+// Cache for 60 seconds to prevent redundant DB/API calls between parent & child loaders
+const billingMemoryCache = new Map();
+const CACHE_TTL_MS = 60 * 1000;
+
+export async function getBillingMode(request, options = {}) {
+  const { session } = await import("../shopify.server").then((m) =>
+    m.authenticate.admin(request)
+  );
+
+  const shop = session.shop;
+  const now = Date.now();
+
+  // 0. Check in-memory cache
+  if (!options.forceRefresh) {
+    const cached = billingMemoryCache.get(shop);
+    if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+      return cached.data;
+    }
+  }
+
+  // 1. DB (fast: ~2-5ms)
+  const dbBilling = await prisma.shopBillingPolicy.findUnique({
+    where: { shop },
+  });
+
+  // If DB already has an active subscription, return immediately without waiting on Shopify API
+  // (Shopify webhooks keep this record updated in real-time)
+  if (!options.forceRefresh && dbBilling && dbBilling.status === "ACTIVE" && dbBilling.plan) {
+    const result = formatBillingResult(dbBilling.plan, dbBilling.status);
+    billingMemoryCache.set(shop, { data: result, timestamp: now });
+    return result;
+  }
+
+  // 2. Shopify (fallback when DB record is missing or not active)
+  const shopify = await getShopifyActivePlan(request);
+
+  // 3. Sync DB if record missing or changed
+  if (
+    shopify.activePlan &&
+    (!dbBilling || dbBilling.plan !== shopify.activePlan || dbBilling.status !== shopify.activeStatus)
+  ) {
+    await prisma.shopBillingPolicy.upsert({
+      where: { shop },
+      update: {
+        plan: shopify.activePlan,
+        status: shopify.activeStatus || "FREE",
+      },
+      create: {
+        shop,
+        plan: shopify.activePlan,
+        status: shopify.activeStatus || "FREE",
+      },
+    });
+  }
+
+  // 4. Return formatted decision
+  const result = formatBillingResult(shopify.activePlan, shopify.activeStatus);
+  billingMemoryCache.set(shop, { data: result, timestamp: now });
+  return result;
 }
