@@ -20,6 +20,10 @@ api_version = "2026-10"
   uri = "/webhooks/app/uninstalled"
 
   [[webhooks.subscriptions]]
+  topics = [ "app_subscriptions/update" ]
+  uri = "/webhooks/app-subscription"
+
+  [[webhooks.subscriptions]]
   uri = "/webhooks/app/customers_data_request"
   compliance_topics = [ "customers/data_request" ]
 
