@@ -16,7 +16,6 @@ import Loader from "../components/essentials/Loader.jsx";
 
 import { authenticate } from "../shopify.server";
 import { getEmbedStatusForShop } from "../utils/embed.server";
-import { getCurrencyFormats } from "../utils/currency.server";
 import { ensureAppMetafields } from "../utils/metafields.server";
 import { useEffect, useRef, useState } from "react";
 import { getBillingMode } from "../utils/hybridBilling.server";
@@ -24,47 +23,95 @@ import ReviewWidget from "../components/essentials/reviewModel.jsx";
 import { Text } from "@shopify/polaris";
 import { useAppBridge, SaveBar } from "@shopify/app-bridge-react";
 
+const DASHBOARD_COMBINED_QUERY = `#graphql
+query DashboardCombinedData {
+  shop {
+    myshopifyDomain
+    name
+    primaryDomain {
+      host
+    }
+    url
+    currencyCode
+    currencyFormats {
+      moneyFormat
+      moneyInEmailsFormat
+      moneyWithCurrencyFormat
+      moneyWithCurrencyInEmailsFormat
+    }
+  }
+  currentAppInstallation {
+    id
+    metafields(namespace: "currency_converter", first: 10) {
+      edges {
+        node {
+          key
+          value
+        }
+      }
+    }
+  }
+  themes(first: 1, roles: [MAIN]) {
+    edges {
+      node {
+        id
+      }
+    }
+  }
+}`;
+
 export const loader = async ({ request }) => {
   const { getAnalyticsSummary } = await import("../utils/analytics.server");
   const { admin } = await authenticate.admin(request);
-  const billing = await getBillingMode(request);
 
-  const { metafieldMap } = await ensureAppMetafields(admin, [
-    "settings_general",
-    "currency_general",
+  // Parallel Phase 1: Fast Billing check + Consolidated GraphQL query
+  const [billing, response] = await Promise.all([
+    getBillingMode(request),
+    admin.graphql(DASHBOARD_COMBINED_QUERY),
   ]);
-  const response = await admin.graphql(
-    `#graphql
-    query ShopShow {
-      shop {
-        myshopifyDomain
-        name
-        primaryDomain {
-          host
-        }
-        url
-      }
-    }`,
-  );
 
   if (billing.status !== "ACTIVE") {
     const { search } = new URL(request.url);
     return redirect(`/app/manage-plan${search}`);
   }
-  const status = await getEmbedStatusForShop(
-    admin,
-    "qorix-currency-converter-embed",
-  );
-  const currencyFormats = await getCurrencyFormats(admin);
-  const json = await response.json();
-  const shopDomain = json?.data?.shop?.url;
 
+  const json = await response.json();
+  const shopData = json?.data?.shop;
+  const shopDomain = shopData?.url;
+  const mainThemeId = json?.data?.themes?.edges?.[0]?.node?.id || null;
+
+  // 1. Resolve Metafields from combined query (with fallback if missing)
+  const metafieldEdges =
+    json?.data?.currentAppInstallation?.metafields?.edges || [];
+  const metafieldMap = {};
+  metafieldEdges.forEach(({ node }) => {
+    try {
+      metafieldMap[node.key] = JSON.parse(node.value);
+    } catch (_error) {
+      metafieldMap[node.key] = null;
+    }
+  });
+
+  let finalMetafieldMap = metafieldMap;
+  if (
+    metafieldMap.settings_general == null ||
+    metafieldMap.currency_general == null
+  ) {
+    const ensured = await ensureAppMetafields(admin, [
+      "settings_general",
+      "currency_general",
+    ]);
+    finalMetafieldMap = { ...metafieldMap, ...ensured.metafieldMap };
+  }
+
+  // 2. Parallel Phase 2: Embed Status + Analytics execute simultaneously
   const currentWeekStart = new Date();
   currentWeekStart.setHours(0, 0, 0, 0);
   currentWeekStart.setDate(currentWeekStart.getDate() - 6);
   const previousWeekStart = new Date(currentWeekStart);
   previousWeekStart.setDate(previousWeekStart.getDate() - 7);
-  let analytics = {
+
+  const fallbackAnalytics = {
     sessionsThisWeek: 0,
     currencySwitches: 0,
     currencySwitchesThisWeek: 0,
@@ -77,15 +124,21 @@ export const loader = async ({ request }) => {
     lastSwitchSource: null,
   };
 
-  try {
-    analytics = await getAnalyticsSummary({
+  const [status, analytics] = await Promise.all([
+    getEmbedStatusForShop(
+      admin,
+      "qorix-currency-converter-embed",
+      mainThemeId,
+    ),
+    getAnalyticsSummary({
       shop: shopDomain,
       currentWeekStart,
       previousWeekStart,
-    });
-  } catch (error) {
-    console.error("Analytics loader fallback triggered:", error);
-  }
+    }).catch((err) => {
+      console.error("Analytics loader fallback triggered:", err);
+      return fallbackAnalytics;
+    }),
+  ]);
 
   return {
     activePlan: billing.hasActiveSubscription
@@ -96,18 +149,18 @@ export const loader = async ({ request }) => {
     billingPlan: billing.plan,
     billingPlanDisplayName: billing.planDisplayName,
     billingStatus: billing.status,
-    shop: json.data.shop,
+    shop: shopData,
     embedStatus: status,
-    currencyFormats: currencyFormats.shop,
-    analytics,
+    currencyFormats: shopData,
+    analytics: analytics || fallbackAnalytics,
     featureStatus: {
       enableCurrency: Boolean(
-        metafieldMap.settings_general?.appBehavior?.enableCurrency,
+        finalMetafieldMap.settings_general?.appBehavior?.enableCurrency,
       ),
       activeCurrenciesCount:
-        metafieldMap.currency_general?.activeCurrencies?.length || 0,
+        finalMetafieldMap.currency_general?.activeCurrencies?.length || 0,
       locationDetection: Boolean(
-        metafieldMap.currency_general?.locationDetection,
+        finalMetafieldMap.currency_general?.locationDetection,
       ),
     },
   };

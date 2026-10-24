@@ -37,6 +37,10 @@ export default function App() {
         <style
           dangerouslySetInnerHTML={{
             __html: `
+              #tawk-bubble-container,
+              .tawk-min-container {
+                display: none !important;
+              }
               body.is-navigating [class*="tawk"],
               body.is-navigating #tawk-bubble-container,
               body.is-navigating iframe[src*="tawk"],
@@ -54,7 +58,7 @@ export default function App() {
         <Outlet />
         <ScrollRestoration />
         <Scripts />
-        {!isNavigating && <SupportBox isNavigating={isNavigating} />}
+        <SupportBox isNavigating={isNavigating} />
       </body>
     </html>
   );
