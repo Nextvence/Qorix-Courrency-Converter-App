@@ -5,24 +5,31 @@ export default function SupportBox({ isNavigating = false }) {
     if (typeof window === "undefined") return;
 
     window.Tawk_API = window.Tawk_API || {};
-    window.Tawk_LoadStart = new Date();
 
-    if (!document.getElementById("tawk-script")) {
-      const script = document.createElement("script");
-      script.id = "tawk-script";
-      script.async = true;
-      script.src = "https://embed.tawk.to/69e5c9279ea5eb1c37ed6b1c/1jmkpjhj3";
-      script.charset = "UTF-8";
-      script.setAttribute("crossorigin", "*");
+    // Ensure widget remains hidden when minimized or hidden
+    window.Tawk_API.onChatMinimized = function () {
+      try {
+        window.Tawk_API.hideWidget?.();
+      } catch (_e) {}
+    };
 
-      document.body.appendChild(script);
-    }
+    window.Tawk_API.onChatHidden = function () {
+      try {
+        window.Tawk_API.hideWidget?.();
+      } catch (_e) {}
+    };
+
+    window.Tawk_API.onChatEnded = function () {
+      try {
+        window.Tawk_API.hideWidget?.();
+      } catch (_e) {}
+    };
   }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const hideTawk = () => {
+    if (isNavigating) {
       try {
         if (
           window.Tawk_API &&
@@ -33,30 +40,7 @@ export default function SupportBox({ isNavigating = false }) {
       } catch (e) {
         // ignore
       }
-    };
-
-    const showTawk = () => {
-      try {
-        if (
-          window.Tawk_API &&
-          typeof window.Tawk_API.showWidget === "function"
-        ) {
-          window.Tawk_API.showWidget();
-        }
-      } catch (e) {
-        // ignore
-      }
-    };
-
-    if (isNavigating) {
-      hideTawk();
-    } else {
-      showTawk();
     }
-
-    return () => {
-      hideTawk();
-    };
   }, [isNavigating]);
 
   return null;

@@ -46,7 +46,10 @@ export default function ReviewWidget({
       setDismissed(true);
     } else {
       setDismissed(false);
-      statusFetcher.load("/api/review-status");
+      const timer = setTimeout(() => {
+        statusFetcher.load("/api/review-status");
+      }, 1500);
+      return () => clearTimeout(timer);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
