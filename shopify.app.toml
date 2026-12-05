@@ -31,6 +31,13 @@ api_version = "2026-10"
   uri = "/webhooks/app/shop_redact"
   compliance_topics = [ "shop/redact" ]
 
+[network_access]
+allowed_navigation_hosts = []
+allowed_sources = [
+  "https://flags.sifatahmed.info",
+  "https://v6.exchangerate-api.com",
+]
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_themes"
