@@ -380,8 +380,9 @@ export default function Settings() {
                       <b>Reset all settings</b>
                     </s-heading>
                     <s-paragraph color="subdued">
-                      Restores all currency, and widget settings to their
-                      defaults. Your active currency selections will be cleared.
+                      Restores all currency, language, and widget settings to
+                      their defaults. Your active language and currency
+                      selections will be cleared.
                     </s-paragraph>
                   </s-stack>
                   <s-button
@@ -407,8 +408,8 @@ export default function Settings() {
                       <b>Clear visitor preference cookies</b>
                     </s-heading>
                     <s-paragraph color="subdued">
-                      Removes all saved currency preferences from visitor browsers
-                      on next page load.
+                      Removes all saved currency and language preferences from
+                      visitor browsers on next page load.
                     </s-paragraph>
                   </s-stack>
                   <s-button

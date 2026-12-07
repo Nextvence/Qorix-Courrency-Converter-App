@@ -81,6 +81,19 @@ export default function AppBehavior({ data, handleChange }) {
             checked={enableCurrency}
             onChange={handleEnableCurrency}
           />
+          <s-switch
+            label="Enable language translation"
+            details="Shows the language switcher widget to your visitors"
+            checked={enableCurrency}
+            onChange={handleEnableCurrency}
+          />
+          <s-switch
+            label="Remember visitor preference"
+            details="Saves chosen currency preferences in a browser cookie across sessions"
+            checked={enableCurrency}
+            onChange={handleEnableCurrency}
+          />
+
           <div
             style={{
               display: "flex",
@@ -101,6 +114,7 @@ export default function AppBehavior({ data, handleChange }) {
             />
             {billing?.isFree && paidPlan(false)}
           </div>
+
           {/* <s-switch
                         label="Show widget on all pages"
                         details="Uncheck to control placement manually via Shopify theme editor"
@@ -108,6 +122,7 @@ export default function AppBehavior({ data, handleChange }) {
                         onChange={handleEnableWidgetOnAllPages}
                     /> */}
         </s-stack>
+
         <s-stack gap="small" paddingBlockStart="base">
           <s-stack>
             <s-heading>
