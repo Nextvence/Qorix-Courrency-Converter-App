@@ -19,6 +19,7 @@ import { authenticate } from "../shopify.server";
 import {
   defaultCurrencyDesign,
   defaultCurrencyGeneral,
+  defaultLanguageGeneral,
   defaultSettingsWidget,
 } from "../utils/default-settings";
 import { defaultSettingsGeneral } from "../utils/store-default.server";
@@ -100,6 +101,13 @@ export const action = async ({ request }) => {
         key: "currency_design",
         type: "json",
         value: JSON.stringify(defaultCurrencyDesign),
+      },
+      {
+        ownerId: currentAppInstallationId,
+        namespace: "currency_converter",
+        key: "language_general",
+        type: "json",
+        value: JSON.stringify(defaultLanguageGeneral),
       },
     );
   }

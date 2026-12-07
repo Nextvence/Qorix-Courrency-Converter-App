@@ -1,5 +1,10 @@
 import * as Flags from "country-flag-icons/react/3x2";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const FLAG_VIEWBOX_OVERRIDES = {
+    BQ_SE: "0 0 900 600",
+    ES_CT: "0 0 810 540",
+};
 
 export default function Checkbox({
     label,
@@ -8,11 +13,25 @@ export default function Checkbox({
     flag,
 }) {
     const [isChecked, setIsChecked] = useState(checked);
+
+    useEffect(() => {
+        setIsChecked(checked);
+    }, [checked]);
+
     const handleUpdateCheckbox = () => {
-        setIsChecked(!isChecked);
-        onChange();
-    }
-    const FlagComponent = Flags[flag];
+        const nextChecked = !isChecked;
+        setIsChecked(nextChecked);
+        onChange(nextChecked);
+    };
+    const FlagComponent = flag ? Flags[flag] : null;
+    const viewBoxOverride = flag ? FLAG_VIEWBOX_OVERRIDES[flag] : undefined;
+    const flagSvgProps = {
+        width: "100%",
+        height: "100%",
+        style: { width: "100%", height: "100%", display: "block" },
+        ...(viewBoxOverride ? { viewBox: viewBoxOverride } : {}),
+    };
+
     return (
         <div>
             <div style={{
@@ -25,9 +44,9 @@ export default function Checkbox({
             }}>
                 <s-checkbox checked={isChecked} onChange={handleUpdateCheckbox} />
                 <div onClick={handleUpdateCheckbox} style={{ maxWidth: "fit-content", display: "flex", alignItems: "center", gap: "7px", flexWrap: "nowrap", cursor: "pointer" }}>
-                    {flag && (
-                        <div style={{ width: "20px", height: "20px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <FlagComponent />
+                    {FlagComponent && (
+                        <div style={{ width: "20px", height: "14px", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <FlagComponent {...flagSvgProps} />
                         </div>
                     )}
                     {label && (

@@ -37,3 +37,9 @@ export const defaultCurrencyDesign = {
     showOriginalPriceOnHover: false,
   },
 };
+
+export const defaultLanguageGeneral = {
+  activeLanguages: ["ja", "ar", "fil", "cy"],
+  autoDetectLanguage: true,
+  fallbackLanguage: "en",
+};

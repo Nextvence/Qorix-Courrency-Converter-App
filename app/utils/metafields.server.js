@@ -1,6 +1,7 @@
 import isoCurrencies from "../assets/data/iso_currency.json";
 import {
   defaultCurrencyDesign,
+  defaultLanguageGeneral,
   defaultSettingsWidget,
 } from "./default-settings";
 import { defaultSettingsGeneral } from "./store-default.server";
@@ -11,12 +12,14 @@ const DEFAULT_APP_METAFIELD_KEYS = [
   "settings_widget",
   "currency_general",
   "currency_design",
+  "language_general",
   "iso_currencies",
 ];
 
 const STATIC_DEFAULT_APP_METAFIELDS = {
   settings_widget: defaultSettingsWidget,
   currency_design: defaultCurrencyDesign,
+  language_general: defaultLanguageGeneral,
   iso_currencies: isoCurrencies,
 };
 

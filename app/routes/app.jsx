@@ -25,6 +25,7 @@ export default function App() {
           Dashboard
         </s-link>
         <s-link href="/app/currency">Currency</s-link>
+        <s-link href="/app/language">Language</s-link>
         <s-link href="/app/manage-plan">Manage Plan</s-link>
         <s-link href="/app/settings">Settings</s-link>
       </s-app-nav>
