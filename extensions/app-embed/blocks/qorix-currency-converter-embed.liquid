@@ -1,18 +1,3 @@
-<style>
-  [data-currency-converter-root]{
-    opacity: 0;
-    animation-name: fadeIn;
-    animation-duration: 0.01s;
-    animation-delay: 1.5s;
-    animation-fill-mode: forwards;
-  }
-  @keyframes fadeIn {
-    to {
-      opacity: 1;
-    }
-  }
-</style>
-
 {% assign app_data = app.metafields.currency_converter %}
 {% assign active_currencies = app_data.currency_general.value.activeCurrencies %}
 {% assign iso_currencies = app_data.iso_currencies.value %}
@@ -31,59 +16,588 @@
 {% assign restricted_auto_switch = app_data.currency_general.value.restrictedAutoSwitch %}
 {% assign fall_back_currency = app_data.currency_general.value.fallBackCurrency %}
 {% assign default_currency = app_data.settings_general.value.storeDefaults.currency %}
+{% assign base_currency_info = iso_currencies[default_currency] %}
 {% assign app_behavior = app_data.settings_general.value.appBehavior %}
 {% assign show_original_price_on_hover = app_data.currency_design.value.behavior.showOriginalPriceOnHover %}
+{% if request.page_type != 'product' %}
+  {% assign show_original_price_on_hover = false %}
+{% endif %}
 {% assign theme_customisation = app_data.settings_widget.value.themeCustomisation %}
 {% assign visibility = app_data.settings_widget.value.visibility %}
 {% assign custom_selector = app_data.settings_widget.value.customSelector %}
 {% assign horizontal = app_data.settings_widget.value.offsetFromEdge.horizontal %}
 {% assign vertical = app_data.settings_widget.value.offsetFromEdge.vertical %}
+{% assign size = app_data.settings_widget.value.size.vertical | default: 48 %}
 {% assign position = app_data.settings_widget.value.position %}
+{% assign language_general = app_data.language_general.value %}
+{% assign language_flags = language_general.flags %}
+{% assign current_language = localization.language %}
+{% assign show_currency_switcher = false %}
+{% if app_behavior.enableCurrency != false and active_currencies.size > 0 and app_data.currency_design.value != blank and iso_currencies != blank %}
+  {% assign show_currency_switcher = true %}
+{% endif %}
+{% assign show_language_switcher = false %}
+{% if app_behavior.enableLanguage != false and localization.available_languages.size > 1 %}
+  {% assign show_language_switcher = true %}
+{% endif %}
+{%- comment -%} The first-load modal's country list: every country in the store's active markets. {%- endcomment -%}
+{% assign show_country_selector = false %}
+{% if visibility.showModalOnFirstLoad == true and localization.available_countries.size > 1 %}
+  {% assign show_country_selector = true %}
+{% endif %}
+{% assign combine_switchers = false %}
+{% if show_currency_switcher and show_language_switcher %}
+  {% assign combine_switchers = true %}
+{% endif %}
+{% assign current_language_base = current_language.iso_code | split: '-' | first %}
+{% assign current_language_flag = language_flags[current_language.iso_code] | default: language_flags[current_language_base] %}
 
-{% if app_data.settings_general.value != blank and app_data.settings_widget.value != blank and app_data.currency_general.value != blank and app_data.currency_design.value != blank and app_data.iso_currencies.value != blank %}
-<div data-currency-converter-root class="{% if custom_selector != empty %}inject-widget{% else %}floating-widget {{ position }}{% endif %} ">
-  <div data-currency-converter-widget>
+{%- comment -%}
+  Dynamic images: product images replaced for this language in the app's Language page.
+  Inline and not deferred, so it rewrites image URLs as the parser inserts them, before first paint.
+{%- endcomment -%}
+{%- assign qorix_image_overrides = app_data.image_overrides.value.byLocale[request.locale.iso_code] -%}
+{%- if qorix_image_overrides != blank -%}
+<script>
+  (() => {
+    const replacements = {{ qorix_image_overrides | json }};
+    // Keep imageKey in sync with app/utils/dynamic-images/image-key.js.
+    const sizeSuffix = /_(?:\d+x\d*|\d*x\d+|pico|icon|thumb|small|compact|medium|large|grande|original|master)(?:_crop_(?:top|center|bottom|left|right))?(?:@\dx)?(?=\.[a-z0-9]+$)/i;
+    const imageKey = (url) => {
+      if (typeof url !== 'string') return '';
+      const path = url.trim().split(/[?#]/)[0];
+      let name = path.slice(path.lastIndexOf('/') + 1);
+      try { name = decodeURIComponent(name); } catch (_error) { /* keep the raw name */ }
+      return name.replace(sizeSuffix, '').toLowerCase();
+    };
+    const shopifyImage = /(?:^|\/\/[^/]+)\/cdn\/shop\/|\/\/cdn\.shopify\.com\//;
+    const legacySize = /_(\d+)x(\d*)(?:_crop_[a-z]+)?(?:@(\d)x)?\.[a-z0-9]+$/i;
+
+    const replaceUrl = (value) => {
+      const url = value.trim();
+      if (!url || !shopifyImage.test(url)) return null;
+      const target = replacements[imageKey(url)];
+      if (!target) return null;
+      let source;
+      let next;
+      try {
+        source = new URL(url, window.location.href);
+        next = new URL(target);
+      } catch (_error) {
+        return null;
+      }
+      ['width', 'height', 'crop'].forEach((name) => {
+        const size = source.searchParams.get(name);
+        if (size) next.searchParams.set(name, size);
+      });
+      const legacy = source.pathname.match(legacySize);
+      if (legacy && !next.searchParams.has('width')) {
+        const scale = Number(legacy[3] || 1);
+        if (legacy[1]) next.searchParams.set('width', String(Number(legacy[1]) * scale));
+        if (legacy[2]) next.searchParams.set('height', String(Number(legacy[2]) * scale));
+      }
+      return next.href;
+    };
+
+    const replaceSrcset = (value) => {
+      let changed = false;
+      const result = value.split(',').map((candidate) => {
+        const match = candidate.trim().match(/^(\S+)(\s+.*)?$/);
+        const replaced = match ? replaceUrl(match[1]) : null;
+        if (!replaced) return candidate.trim();
+        changed = true;
+        return replaced + (match[2] || '');
+      }).join(', ');
+      return changed ? result : null;
+    };
+
+    const urlAttributes = ['src', 'data-src', 'data-original', 'data-zoom', 'data-zoom-src', 'data-master'];
+    const setAttributes = ['srcset', 'data-srcset'];
+    // Remembers what this script wrote, so swapping A→B and B→A never loops.
+    const written = new WeakMap();
+
+    const swap = (element) => {
+      if (!(element instanceof Element)) return;
+      const own = written.get(element) || {};
+      const update = (name, replace) => {
+        const value = element.getAttribute(name);
+        if (!value || own[name] === value) return;
+        const next = replace(value);
+        if (!next || next === value) return;
+        own[name] = next;
+        written.set(element, own);
+        element.setAttribute(name, next);
+      };
+      urlAttributes.forEach((name) => update(name, replaceUrl));
+      setAttributes.forEach((name) => update(name, replaceSrcset));
+    };
+
+    const selector = 'img, source, [data-src], [data-srcset]';
+    const swapWithin = (node) => {
+      if (!(node instanceof Element)) return;
+      if (node.matches(selector)) swap(node);
+      node.querySelectorAll(selector).forEach(swap);
+    };
+
+    new MutationObserver((records) => {
+      records.forEach((record) => {
+        if (record.type === 'attributes') swap(record.target);
+        else record.addedNodes.forEach(swapWithin);
+      });
+    }).observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: urlAttributes.concat(setAttributes)
+    });
+    swapWithin(document.documentElement);
+  })();
+</script>
+{%- endif -%}
+
+{% if show_currency_switcher or show_language_switcher %}
+<script src="{{ 'qorix-storefront-analytics.js' | asset_url }}" defer></script>
+{% if show_currency_switcher %}
+  <script src="{{ 'qorix-combined-switcher.js' | asset_url }}" defer></script>
+{% endif %}
+{% if visibility.showModalOnFirstLoad == true %}
+  <script src="{{ 'qorix-welcome-modal.js' | asset_url }}" defer></script>
+{% endif %}
+<div data-currency-converter-root data-custom-selector="{{ custom_selector | escape }}" style="--w-size-scale: {{ size | divided_by: 48.0 }}"{% if dark_mode_support %} data-qorix-dark-mode{% endif %} class="{% if custom_selector != blank %}inject-widget{% else %}floating-widget{% endif %} {{ position | escape }}">
+  {% if combine_switchers %}
+  <div data-qorix-combined data-current-language="{{ current_language.iso_code | escape }}">
+    <button type="button" class="qorix-combined-trigger" data-combined-toggle aria-expanded="false" title="{{ 'currencyConverter.combined.title' | t | escape }}">
+      <span class="qorix-combined-summary">
+        {% if flag_style != "no_flag" and current_language_flag != blank %}
+          <img src="https://flags.sifatahmed.info/{{ current_language_flag }}/flag.{% if flag_style == "2d_flag" %}png{% else %}gif{% endif %}" alt="" width="16" height="11">
+        {% endif %}
+        <span lang="{{ current_language.iso_code | escape }}">{{ current_language.endonym_name | capitalize | escape }}</span>
+      </span>
+      <span data-combined-currency>{% if display_mode == 'currency_name' %}{{ base_currency_info.name | escape }}{% else %}{{ default_currency | upcase }}{% endif %}</span>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="qorix-combined-panel" data-combined-panel hidden>
+  {% endif %}
+  {% if show_currency_switcher %}
+  <div data-currency-converter-widget{% if combine_switchers %} data-combined-field="currency"{% endif %}>
+    {% if combine_switchers %}<span class="qorix-combined-label">{{ 'currencyConverter.combined.currency' | t }}</span>{% endif %}
     {% assign iso_currency = iso_currencies[default_currency] %}
-    <div class="currency-widget__button" data-currency-name="{{ iso_currency.name }}" data-currency-code="{{ iso_currency.currencyCode }}">
-      <div class="currency-widget__button-content">
+    <button type="button" class="currency-widget__button" aria-label="{{ 'currencyConverter.currencySelector.title' | t | escape }}" aria-expanded="false" data-currency-name="{{ iso_currency.name | escape }}" data-currency-code="{{ iso_currency.currencyCode }}">
+      <span class="currency-widget__button-content">
         {% if flag_style != "no_flag" %}
           <img src="https://flags.sifatahmed.info/{{ iso_currency.stateCode }}/flag.{% if flag_style == "2d_flag" %}png{% else %}gif{% endif %}" alt="{% if display_mode == "currency_code" %}{{ iso_currency.currencyCode }}{% else %}{{ iso_currency.name }}{% endif %}" width="24" height="16">
         {% endif %}
         <span>
-          {% if display_mode == "currency_code" %}
+          {% if display_mode == "currency_code" and combine_switchers == false %}
             {{ iso_currency.currencyCode }}
           {% else %}
             {{ iso_currency.name }}
           {% endif %}
         </span>
-      </div>
+      </span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M6 9L12 15L18 9" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-    </div>
-    <div class="currency-widget__dropdown">
+    </button>
+    <div class="currency-widget__dropdown"{% if combine_switchers %} hidden{% endif %}>
+      {% if combine_switchers %}
+        <input class="qorix-combined-search" type="search" data-combined-search placeholder="{{ 'currencyConverter.combined.search' | t | escape }}" aria-label="{{ 'currencyConverter.combined.search_currencies' | t | escape }}">
+      {% endif %}
       <ul data-base-currency="{{ default_currency }}" data-base-rate="1" data-display-format="{{ price_display_format }}">
         {% for tcurrency in active_currencies %}
           {% assign iso_currency = iso_currencies[tcurrency] %}
-          <li {% if tcurrency == default_currency %}class="active"{% endif %} data-currency="{{ tcurrency }}" data-symbol="{{ iso_currency.symbol }}" data-name="{{ iso_currency.name }}" data-code="{{ iso_currency.currencyCode }}"
+          <li {% if tcurrency == default_currency %}class="active"{% endif %} data-currency="{{ tcurrency }}" data-symbol="{{ iso_currency.symbol | escape }}" data-name="{{ iso_currency.name | escape }}" data-code="{{ iso_currency.currencyCode }}"
             data-rate="1"
           >
+            {% if combine_switchers %}<button type="button" class="qorix-combined-option" aria-pressed="false">{% endif %}
             {% if flag_style != "no_flag" %}
               <img src="https://flags.sifatahmed.info/{{ iso_currency.stateCode }}/flag.{% if flag_style == "2d_flag" %}png{% else %}gif{% endif %}" alt="{% if display_mode == "currency_code" %}{{ iso_currency.currencyCode }}{% else %}{{ iso_currency.name }}{% endif %}" width="24" height="16">
             {% endif %}
             <span>
-              {% if display_mode == "currency_code" %}
+              {% if combine_switchers %}
+                {{ iso_currency.currencyCode }} - {{ iso_currency.name | escape }}
+              {% elsif display_mode == "currency_code" %}
                 {{ iso_currency.currencyCode }}
               {% else %}
                 {{ iso_currency.name }}
               {% endif %}
             </span>
+            {% if combine_switchers %}</button>{% endif %}
           </li>
-        {% endfor %} 
+        {% endfor %}
       </ul>
     </div>
   </div>
+  {% endif %}
+  {% if show_language_switcher %}
+    <div {% if combine_switchers %}data-combined-field="language"{% else %}data-language-switcher-widget{% endif %}>
+      {% if combine_switchers %}<span class="qorix-combined-label">{{ 'currencyConverter.combined.language' | t }}</span>{% endif %}
+      <button type="button" class="currency-widget__button" aria-expanded="false" aria-label="{{ 'currencyConverter.languageSelector.title' | t | escape }}">
+        <span class="currency-widget__button-content">
+          {% if flag_style != "no_flag" %}
+            {% if current_language_flag != blank %}
+              <img src="https://flags.sifatahmed.info/{{ current_language_flag }}/flag.{% if flag_style == "2d_flag" %}png{% else %}gif{% endif %}" alt="" width="24" height="16">
+            {% elsif combine_switchers %}
+              <img hidden alt="" width="24" height="16">
+            {% endif %}
+          {% endif %}
+          <span>
+            {% if display_mode == "currency_code" and combine_switchers == false %}
+              {{ current_language.iso_code | upcase }}
+            {% else %}
+              {{ current_language.endonym_name | capitalize | escape }}
+            {% endif %}
+          </span>
+        </span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 9L12 15L18 9" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="currency-widget__dropdown"{% if combine_switchers %} hidden{% endif %}>
+        {% if combine_switchers %}
+          <input class="qorix-combined-search" type="search" data-combined-search placeholder="{{ 'currencyConverter.combined.search' | t | escape }}" aria-label="{{ 'currencyConverter.combined.search_languages' | t | escape }}">
+        {% endif %}
+        <ul{% unless combine_switchers %} role="listbox"{% endunless %}>
+          {% for language in localization.available_languages %}
+            {% assign language_base = language.iso_code | split: '-' | first %}
+            {% assign language_flag = language_flags[language.iso_code] %}
+            {% if language_flag == blank %}
+              {% assign language_flag = language_flags[language_base] %}
+            {% endif %}
+            <li {% unless combine_switchers %}role="option" tabindex="0"{% endunless %} data-language-code="{{ language.iso_code | escape }}" lang="{{ language.iso_code | escape }}" {% if language.iso_code == current_language.iso_code %}class="active"{% unless combine_switchers %} aria-selected="true"{% endunless %}{% endif %}>
+              {% if combine_switchers %}<button type="button" class="qorix-combined-option" aria-pressed="false">{% endif %}
+              {% if flag_style != "no_flag" and language_flag != blank %}
+                <img src="https://flags.sifatahmed.info/{{ language_flag }}/flag.{% if flag_style == "2d_flag" %}png{% else %}gif{% endif %}" alt="{{ language.endonym_name | capitalize }}" width="24" height="16">
+              {% endif %}
+              <span>{{ language.endonym_name | capitalize | escape }}</span>
+              {% if combine_switchers %}</button>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endif %}
+  {% if combine_switchers %}
+      <button type="button" class="qorix-combined-apply" data-combined-apply>{{ 'currencyConverter.combined.apply' | t }}</button>
+    </div>
+  </div>
+  {% endif %}
 </div>
+
+{% if visibility.showModalOnFirstLoad == true %}
+<dialog class="qorix-welcome-modal" data-qorix-welcome-modal data-current-language="{{ current_language.iso_code | escape }}" aria-labelledby="QorixWelcomeModalTitle"{% if dark_mode_support %} data-qorix-dark-mode{% endif %}>
+  <div class="qorix-welcome-modal__body">
+    <form method="dialog">
+      <button type="submit" class="qorix-welcome-modal__close" aria-label="{{ 'currencyConverter.modal.close' | t | escape }}">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </form>
+    {%- if flag_style == "2d_flag" -%}{%- assign flag_extension = "png" -%}{%- else -%}{%- assign flag_extension = "gif" -%}{%- endif -%}
+    {%- capture search_label -%}{{ 'currencyConverter.combined.search' | t | escape }}{%- endcapture -%}
+    <h2 class="qorix-welcome-modal__title" id="QorixWelcomeModalTitle">{% if show_country_selector %}{{ 'currencyConverter.modal.title_with_country' | t }}{% else %}{{ 'currencyConverter.modal.title' | t }}{% endif %}</h2>
+    <p class="qorix-welcome-modal__text">{{ 'currencyConverter.modal.description' | t }}</p>
+    {%- comment -%}
+      Each field is a searchable list: a button shows the choice, and opens a search box over the options.
+      qorix-welcome-modal.js drives them; the options carry their value in data-value.
+    {%- endcomment -%}
+    {% if show_country_selector %}
+      {% assign current_country = localization.country %}
+      <div class="qorix-welcome-modal__field" data-welcome-picker="country" data-current-value="{{ current_country.iso_code | escape }}">
+        <span class="qorix-welcome-modal__label" id="QorixWelcomeCountryLabel">{{ 'currencyConverter.modal.country' | t }}</span>
+        <button type="button" class="qorix-welcome-modal__trigger" data-picker-trigger aria-expanded="false" aria-controls="QorixWelcomeCountryPanel" aria-labelledby="QorixWelcomeCountryLabel QorixWelcomeCountryValue">
+          <span class="qorix-welcome-modal__choice" id="QorixWelcomeCountryValue" data-picker-value>
+            {% if flag_style != "no_flag" %}<img src="https://flags.sifatahmed.info/{{ current_country.iso_code | downcase }}/flag.{{ flag_extension }}" alt="" width="24" height="16">{% endif %}
+            <span>{{ current_country.name | escape }}</span>
+          </span>
+        </button>
+        <div class="qorix-welcome-modal__panel" id="QorixWelcomeCountryPanel" data-picker-panel hidden>
+          <input class="qorix-welcome-modal__search" type="search" data-picker-search placeholder="{{ search_label }}" aria-label="{{ 'currencyConverter.modal.search_countries' | t | escape }}" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="QorixWelcomeCountryList" autocomplete="off" spellcheck="false">
+          <ul class="qorix-welcome-modal__options" id="QorixWelcomeCountryList" role="listbox" aria-labelledby="QorixWelcomeCountryLabel">
+            {% for country in localization.available_countries %}
+              <li id="QorixWelcomeCountry-{{ country.iso_code | escape }}" role="option" data-value="{{ country.iso_code | escape }}" aria-selected="{% if country.iso_code == current_country.iso_code %}true{% else %}false{% endif %}">
+                {% if flag_style != "no_flag" %}<img src="https://flags.sifatahmed.info/{{ country.iso_code | downcase }}/flag.{{ flag_extension }}" alt="" width="24" height="16" loading="lazy">{% endif %}
+                <span>{{ country.name | escape }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="qorix-welcome-modal__empty" data-picker-empty hidden>{{ 'currencyConverter.modal.no_results' | t }}</p>
+        </div>
+      </div>
+    {% endif %}
+    {% if show_language_switcher %}
+      <div class="qorix-welcome-modal__field" data-welcome-picker="language" data-current-value="{{ current_language.iso_code | escape }}">
+        <span class="qorix-welcome-modal__label" id="QorixWelcomeLanguageLabel">{{ 'currencyConverter.combined.language' | t }}</span>
+        <button type="button" class="qorix-welcome-modal__trigger" data-picker-trigger aria-expanded="false" aria-controls="QorixWelcomeLanguagePanel" aria-labelledby="QorixWelcomeLanguageLabel QorixWelcomeLanguageValue">
+          <span class="qorix-welcome-modal__choice" id="QorixWelcomeLanguageValue" data-picker-value>
+            {% if flag_style != "no_flag" and current_language_flag != blank %}<img src="https://flags.sifatahmed.info/{{ current_language_flag }}/flag.{{ flag_extension }}" alt="" width="24" height="16">{% endif %}
+            <span lang="{{ current_language.iso_code | escape }}">{{ current_language.endonym_name | capitalize | escape }}</span>
+          </span>
+        </button>
+        <div class="qorix-welcome-modal__panel" id="QorixWelcomeLanguagePanel" data-picker-panel hidden>
+          <input class="qorix-welcome-modal__search" type="search" data-picker-search placeholder="{{ search_label }}" aria-label="{{ 'currencyConverter.combined.search_languages' | t | escape }}" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="QorixWelcomeLanguageList" autocomplete="off" spellcheck="false">
+          <ul class="qorix-welcome-modal__options" id="QorixWelcomeLanguageList" role="listbox" aria-labelledby="QorixWelcomeLanguageLabel">
+            {% for language in localization.available_languages %}
+              {% assign language_base = language.iso_code | split: '-' | first %}
+              {% assign language_flag = language_flags[language.iso_code] | default: language_flags[language_base] %}
+              <li id="QorixWelcomeLanguage-{{ language.iso_code | escape }}" role="option" data-value="{{ language.iso_code | escape }}" data-search="{{ language.name | escape }}" aria-selected="{% if language.iso_code == current_language.iso_code %}true{% else %}false{% endif %}">
+                {% if flag_style != "no_flag" and language_flag != blank %}<img src="https://flags.sifatahmed.info/{{ language_flag }}/flag.{{ flag_extension }}" alt="" width="24" height="16" loading="lazy">{% endif %}
+                <span lang="{{ language.iso_code | escape }}">{{ language.endonym_name | capitalize | escape }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="qorix-welcome-modal__empty" data-picker-empty hidden>{{ 'currencyConverter.modal.no_results' | t }}</p>
+        </div>
+      </div>
+    {% endif %}
+    {% if show_currency_switcher %}
+      <div class="qorix-welcome-modal__field" data-welcome-picker="currency" data-current-value="{{ default_currency | upcase | escape }}">
+        <span class="qorix-welcome-modal__label" id="QorixWelcomeCurrencyLabel">{{ 'currencyConverter.combined.currency' | t }}</span>
+        <button type="button" class="qorix-welcome-modal__trigger" data-picker-trigger aria-expanded="false" aria-controls="QorixWelcomeCurrencyPanel" aria-labelledby="QorixWelcomeCurrencyLabel QorixWelcomeCurrencyValue">
+          <span class="qorix-welcome-modal__choice" id="QorixWelcomeCurrencyValue" data-picker-value>
+            {% if flag_style != "no_flag" and base_currency_info.stateCode != blank %}<img src="https://flags.sifatahmed.info/{{ base_currency_info.stateCode }}/flag.{{ flag_extension }}" alt="" width="24" height="16">{% endif %}
+            <span>{{ base_currency_info.currencyCode | default: default_currency | upcase }} - {{ base_currency_info.name | escape }}</span>
+          </span>
+        </button>
+        <div class="qorix-welcome-modal__panel" id="QorixWelcomeCurrencyPanel" data-picker-panel hidden>
+          <input class="qorix-welcome-modal__search" type="search" data-picker-search placeholder="{{ search_label }}" aria-label="{{ 'currencyConverter.combined.search_currencies' | t | escape }}" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="QorixWelcomeCurrencyList" autocomplete="off" spellcheck="false">
+          <ul class="qorix-welcome-modal__options" id="QorixWelcomeCurrencyList" role="listbox" aria-labelledby="QorixWelcomeCurrencyLabel">
+            {% for tcurrency in active_currencies %}
+              {% assign iso_currency = iso_currencies[tcurrency] %}
+              <li id="QorixWelcomeCurrency-{{ tcurrency | upcase | escape }}" role="option" data-value="{{ tcurrency | upcase | escape }}" aria-selected="{% if tcurrency == default_currency %}true{% else %}false{% endif %}">
+                {% if flag_style != "no_flag" and iso_currency.stateCode != blank %}<img src="https://flags.sifatahmed.info/{{ iso_currency.stateCode }}/flag.{{ flag_extension }}" alt="" width="24" height="16" loading="lazy">{% endif %}
+                <span>{{ iso_currency.currencyCode | default: tcurrency | upcase }} - {{ iso_currency.name | escape }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="qorix-welcome-modal__empty" data-picker-empty hidden>{{ 'currencyConverter.modal.no_results' | t }}</p>
+        </div>
+      </div>
+    {% endif %}
+    <button type="button" class="qorix-welcome-modal__apply" data-welcome-apply>{{ 'currencyConverter.combined.apply' | t }}</button>
+  </div>
+</dialog>
+{% endif %}
+
+{% if show_language_switcher or show_country_selector %}
+  <div hidden>
+    {% form 'localization', id: 'QorixLanguageForm' %}
+      <input type="hidden" name="language_code" value="{{ current_language.iso_code }}">
+      {% if show_country_selector %}<input type="hidden" name="country_code" value="{{ localization.country.iso_code }}">{% endif %}
+    {% endform %}
+  </div>
+{% endif %}
+{% if show_language_switcher %}
+  <script>
+    (() => {
+      const languageConfig = {
+        autoDetect: {{ language_general.autoDetectLanguage | json }} === true,
+        fallbackLanguage: {{ language_general.fallbackLanguage | json }} || '',
+        rememberPreference: {{ app_behavior.enableVisitorPreference | json }} === true,
+        preferenceVersion: {{ app_behavior.visitorPreferenceVersion | default: 1 | json }},
+        currentLanguage: {{ current_language.iso_code | json }},
+        languages: [
+          {%- for language in localization.available_languages -%}
+            { code: {{ language.iso_code | json }}, primary: {{ language.primary | json }} }{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}
+        ]
+      };
+      const preferenceStorageKey = `qorixLanguagePreference:${languageConfig.preferenceVersion}`;
+      const autoDetectedStorageKey = `qorixLanguageAutoDetected:${languageConfig.preferenceVersion}`;
+      const pendingSwitchKey = 'qorixPendingLanguageSwitch';
+      const widgetSelector = '[data-language-switcher-widget]';
+      let manualChoice = false;
+
+      const readStorage = (storage, key) => {
+        try {
+          return storage.getItem(key);
+        } catch (_error) {
+          return null;
+        }
+      };
+
+      const writeStorage = (storage, key, value) => {
+        try {
+          storage.setItem(key, value);
+          return true;
+        } catch (_error) {
+          return false;
+        }
+      };
+
+      // countryCode comes from the first-load modal, when the visitor picked a country as well.
+      const switchLanguage = (languageCode, source, currencyCode, countryCode) => {
+        const form = document.getElementById('QorixLanguageForm');
+        const input = form ? form.querySelector('input[name="language_code"]') : null;
+
+        if (!form || !input || !languageCode || languageCode === languageConfig.currentLanguage) {
+          return;
+        }
+
+        const analytics = window.QorixStorefrontAnalytics;
+        if (analytics?.allowsAnalytics()) {
+          const eventType = source === 'manual' ? 'language_switch_manual' : 'language_switch_auto';
+          const event = { eventType, source };
+          if (!writeStorage(sessionStorage, pendingSwitchKey, JSON.stringify({ ...event, languageCode }))) {
+            analytics.track(event);
+          }
+        }
+        if (currencyCode) window.QorixCombinedSwitcher?.carryCurrency(form, currencyCode, languageCode);
+        const countryInput = form.querySelector('input[name="country_code"]');
+        if (countryCode && countryInput) countryInput.value = countryCode;
+        input.value = languageCode;
+        window.QorixLanguageSwitching = true;
+        form.submit();
+      };
+
+      const selectLanguage = (languageCode, currencyCode, countryCode) => {
+        if (!languageConfig.languages.some((language) => language.code === languageCode)) return;
+        manualChoice = true;
+        if (languageConfig.rememberPreference && window.QorixStorefrontAnalytics?.allowsPreferences()) {
+          writeStorage(localStorage, preferenceStorageKey, languageCode);
+        }
+        switchLanguage(languageCode, 'manual', currencyCode, countryCode);
+      };
+
+      document.addEventListener('qorix:select-language', (event) => {
+        selectLanguage(event.detail?.languageCode, event.detail?.currencyCode, event.detail?.countryCode);
+      });
+
+      const confirmLanguageSwitch = () => {
+        try {
+          const pending = JSON.parse(readStorage(sessionStorage, pendingSwitchKey));
+          sessionStorage.removeItem(pendingSwitchKey);
+          if (pending?.languageCode === languageConfig.currentLanguage) {
+            window.QorixStorefrontAnalytics?.track({ eventType: pending.eventType, source: pending.source });
+          }
+        } catch (_error) {
+          // Localization still works when browser storage is unavailable.
+        }
+      };
+
+      // Exact match first ("pt-BR"), then the same base language ("pt").
+      const findLanguage = (languageCode) => {
+        if (!languageCode) {
+          return null;
+        }
+
+        const requested = String(languageCode).toLowerCase();
+        const requestedBase = requested.split('-')[0];
+
+        return languageConfig.languages.find((language) => language.code.toLowerCase() === requested)
+          || languageConfig.languages.find((language) => language.code.toLowerCase().split('-')[0] === requestedBase)
+          || null;
+      };
+
+      const autoDetectLanguage = async () => {
+        const analytics = window.QorixStorefrontAnalytics;
+        confirmLanguageSwitch();
+        const isBot = navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent);
+
+        // Only redirect from the default-language URL, never from a link to a specific language.
+        const currentLanguage = languageConfig.languages.find((language) => language.code === languageConfig.currentLanguage);
+        if (isBot || !currentLanguage?.primary || readStorage(sessionStorage, autoDetectedStorageKey)) return;
+        await analytics?.privacyReady();
+        if (manualChoice) return;
+        if (languageConfig.rememberPreference && analytics?.allowsPreferences()) {
+          const saved = readStorage(localStorage, preferenceStorageKey) ||
+            (Number(languageConfig.preferenceVersion) === 1 ? readStorage(localStorage, 'qorixLanguagePreference') : null);
+          const preferred = findLanguage(saved);
+          if (preferred) {
+            writeStorage(sessionStorage, autoDetectedStorageKey, '1');
+            switchLanguage(preferred.code, 'restored_preference');
+            return;
+          }
+        }
+        if (!languageConfig.autoDetect) return;
+        writeStorage(sessionStorage, autoDetectedStorageKey, '1');
+
+        const browserLanguages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+        let targetLanguage = null;
+
+        for (const browserLanguage of browserLanguages) {
+          targetLanguage = findLanguage(browserLanguage);
+          if (targetLanguage) {
+            break;
+          }
+        }
+
+        const source = targetLanguage ? 'auto_detect' : 'fallback';
+        if (!targetLanguage) {
+          targetLanguage = findLanguage(languageConfig.fallbackLanguage);
+        }
+
+        if (targetLanguage) {
+          switchLanguage(targetLanguage.code, source);
+        }
+      };
+
+      const closeLanguageDropdowns = () => {
+        document.querySelectorAll(widgetSelector).forEach((widget) => {
+          widget.querySelectorAll('.currency-widget__dropdown, .currency-widget__button').forEach((element) => {
+            element.classList.remove('active');
+          });
+          widget.querySelector('.currency-widget__button').setAttribute('aria-expanded', 'false');
+        });
+      };
+
+      // Capture phase, so it also runs when the currency switcher stops propagation.
+      document.addEventListener('click', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const widget = target ? target.closest(widgetSelector) : null;
+
+        if (!widget) {
+          closeLanguageDropdowns();
+          return;
+        }
+
+        const option = target.closest('li[data-language-code]');
+        if (option) {
+          closeLanguageDropdowns();
+          selectLanguage(option.getAttribute('data-language-code'));
+          return;
+        }
+
+        const toggle = target.closest('.currency-widget__button');
+        if (toggle) {
+          const dropdown = widget.querySelector('.currency-widget__dropdown');
+          const shouldOpen = dropdown && !dropdown.classList.contains('active');
+
+          closeLanguageDropdowns();
+
+          if (shouldOpen) {
+            dropdown.classList.add('active');
+            toggle.classList.add('active');
+            toggle.setAttribute('aria-expanded', 'true');
+          }
+        }
+      }, true);
+
+      document.addEventListener('keydown', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+
+        if (event.key === 'Escape') {
+          closeLanguageDropdowns();
+          return;
+        }
+
+        if (!target || (event.key !== 'Enter' && event.key !== ' ')) {
+          return;
+        }
+
+        if (target.matches(`${widgetSelector} li[data-language-code]`)) {
+          event.preventDefault();
+          target.click();
+        }
+      });
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', autoDetectLanguage);
+      } else {
+        autoDetectLanguage();
+      }
+    })();
+  </script>
+{% endif %}
 
 <script>
   window.CurrencyAppConfig = {{ app.metafields.currency_converter | json }};
@@ -92,9 +606,10 @@
 
     document.querySelector("body").addEventListener("click", (event) => {
       widgetInstances.forEach((instance) => {
-        if (!instance.widget.contains(event.target)) {
+        if (!instance.combined && !instance.widget.contains(event.target)) {
           instance.dropdown.classList.remove('active');
           instance.button.classList.remove('active');
+          instance.button.setAttribute('aria-expanded', 'false');
         }
       });
     });
@@ -103,7 +618,6 @@
     const localStorageKey = `currencyExchangeRates${defaultCurrency}`;
     const exchangeRateApiUrl = `https://v6.exchangerate-api.com/v6/8eeeef10c87f3e890c874cbb/latest/${defaultCurrency}`;
     const exchangeRateFrequency = {{ app_behavior.exchangeRateFrequency | json }};
-    const isCurrencyEnabled = {{ app_behavior.enableCurrency | json }};
     const shouldRememberVisitorPreference = {{ app_behavior.enableVisitorPreference | json }};
     const shouldShowWidgetOnAllPages = {{ app_behavior.enableWidgetOnAllPages | json }};
     const shouldDetectLocation = {{ location_detection | json }};
@@ -113,19 +627,17 @@
     const fallbackCurrency = `{{ fall_back_currency }}`.toUpperCase();
     const defaultCurrencySymbol = {{ iso_currencies[default_currency].symbol | json }};
     const defaultCurrencyCode = `{{ iso_currencies[default_currency].currencyCode }}`.toUpperCase();
-    const customSelector = {{ custom_selector | json }};
-    const floatingPositionClass = `{{ position }}`;
+    const floatingPositionClass = {{ position | default: 'bottom_left' | json }};
+    const displayCurrencyName = {{ display_mode | json }} === 'currency_name';
     const selectedCurrencyStorageKey = 'currencyConverterSelectedCurrency';
     const selectedCurrencyVersionStorageKey = 'currencyConverterSelectedCurrencyVersion';
     const visitorPreferenceVersion = {{ app_behavior.visitorPreferenceVersion | default: 1 | json }};
     const geolocationProxyUrl = '/apps/currency-converter/geolocation';
     const exchangeSyncProxyUrl = '/apps/currency-converter/exchange-sync';
-    const analyticsProxyUrl = '/apps/currency-converter/analytics';
+    const analytics = window.QorixStorefrontAnalytics;
     const convertedBaseAmountAttribute = 'data-currency-converter-base-amount';
     const priceAmountAttribute = 'data-amount';
     const moneySelector = 'span.money';
-    const visitorIdStorageKey = 'currencyConverterVisitorId';
-    const widgetViewTrackedStorageKey = 'currencyConverterWidgetViewTracked';
     const exchangeRateFrequencyMap = {
       '6_hours': 6,
       '12_hours': 12,
@@ -138,15 +650,26 @@
     const widgetContainerSelector = '[data-currency-converter-root]';
     const widgetSelector = '[data-currency-converter-widget]';
     const templateWidgetContainer = document.querySelector(widgetContainerSelector);
+    const customSelector = templateWidgetContainer?.dataset.customSelector;
     const templateWidget = templateWidgetContainer ? templateWidgetContainer.querySelector(widgetSelector) : null;
     const templateCurrencyList = templateWidget ? templateWidget.querySelector('ul[data-base-currency]') : null;
     const templateLists = templateCurrencyList ? templateCurrencyList.querySelectorAll('li[data-currency]') : [];
     const priceDisplayFormat = templateCurrencyList ? templateCurrencyList.getAttribute('data-display-format') : 'with_currency_code';
 
-    if (!templateWidgetContainer || !templateWidget || !templateCurrencyList || !templateLists.length) {
-      console.warn('Currency converter widget could not be initialized.');
-      return;
-    }
+    // Prices use the storefront language's own digits, for example ১২৩ on the Bengali storefront.
+    const storefrontLocale = {{ request.locale.iso_code | json }};
+    const localizeDigits = (() => {
+      try {
+        const digitFormatter = new Intl.NumberFormat(storefrontLocale, { useGrouping: false });
+        const digits = Array.from({ length: 10 }, (_, digit) => digitFormatter.format(digit));
+        if (digits.every((digit, index) => digit === String(index))) return (text) => text;
+        return (text) => String(text).replace(/[0-9]/g, (digit) => digits[digit]);
+      } catch (error) {
+        return (text) => text;
+      }
+    })();
+
+    if (!templateWidgetContainer) return;
 
     const hideWidget = (container) => {
       container.setAttribute('hidden', 'hidden');
@@ -209,6 +732,7 @@
 
       return {
         container,
+        combined: container.querySelector('[data-qorix-combined]'),
         widget,
         button,
         dropdown,
@@ -245,7 +769,7 @@
       return targetElements.map((targetElement, index) => {
         const container = index === 0 ? templateWidgetContainer : templateWidgetContainer.cloneNode(true);
 
-        container.className = 'inject-widget';
+        container.className = `inject-widget ${floatingPositionClass}`;
         container.setAttribute('data-currency-converter-instance', String(index + 1));
         showWidget(container);
         targetElement.appendChild(container);
@@ -254,16 +778,19 @@
       });
     };
 
-    if (!isCurrencyEnabled) {
-      hideWidget(templateWidgetContainer);
-      return;
-    }
-
     const placedWidgetContainers = placeWidgets();
 
     if (!placedWidgetContainers.length) {
       return;
     }
+
+    const trackVisibleWidget = () => {
+      if (placedWidgetContainers.some((container) => container.getClientRects().length)) analytics?.trackView();
+    };
+    trackVisibleWidget();
+    document.addEventListener('visitorConsentCollected', trackVisibleWidget);
+
+    if (!templateWidget || !templateCurrencyList || !templateLists.length) return;
 
     widgetInstances = placedWidgetContainers
       .map((container) => createWidgetInstance(container))
@@ -285,7 +812,7 @@
     };
 
     const readStoredCurrencyPreference = () => {
-      if (!shouldRememberVisitorPreference) {
+      if (!shouldRememberVisitorPreference || !analytics?.allowsPreferences()) {
         return null;
       }
 
@@ -304,57 +831,8 @@
       }
     };
 
-    const getOrCreateVisitorId = () => {
-      try {
-        const storedVisitorId = sessionStorage.getItem(visitorIdStorageKey);
-        if (storedVisitorId) {
-          return storedVisitorId;
-        }
-
-        const newVisitorId = window.crypto?.randomUUID ? window.crypto.randomUUID() : `visitor-${Date.now()}`;
-        sessionStorage.setItem(visitorIdStorageKey, newVisitorId);
-        return newVisitorId;
-      } catch (_error) {
-        return `visitor-${Date.now()}`;
-      }
-    };
-
-    const trackAnalyticsEvent = async ({ eventType, currencyCode = null, source = null }) => {
-      try {
-        await fetch(analyticsProxyUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json'
-          },
-          body: JSON.stringify({
-            visitorId: getOrCreateVisitorId(),
-            eventType,
-            currencyCode,
-            source
-          })
-        });
-      } catch (error) {
-        console.error('Error tracking analytics event:', error);
-      }
-    };
-
-    const trackWidgetViewOnce = async () => {
-      try {
-        const alreadyTracked = sessionStorage.getItem(widgetViewTrackedStorageKey);
-        if (alreadyTracked) {
-          return;
-        }
-
-        sessionStorage.setItem(widgetViewTrackedStorageKey, 'true');
-        await trackAnalyticsEvent({ eventType: 'widget_view' });
-      } catch (_error) {
-        await trackAnalyticsEvent({ eventType: 'widget_view' });
-      }
-    };
-
     const storeCurrencyPreference = (currencyCode) => {
-      if (!shouldRememberVisitorPreference || !currencyCode) {
+      if (!shouldRememberVisitorPreference || !analytics?.allowsPreferences() || !currencyCode) {
         return;
       }
 
@@ -565,6 +1043,13 @@
     };
 
     const getInitialCurrencyListItem = async () => {
+      const transferredCurrency = window.QorixCombinedSwitcher?.consumeCurrency(storefrontLocale);
+      const transferredItem = getCurrencyListItem(transferredCurrency);
+      if (transferredItem) {
+        currentSelectionSource = 'restored_preference';
+        return transferredItem;
+      }
+
       const storedCurrency = readStoredCurrencyPreference();
       if (getCurrencyListItem(storedCurrency)) {
         currentSelectionSource = 'restored_preference';
@@ -620,8 +1105,9 @@
       await fetchExchangeRates();
     };
 
-    const formatPrice = (amount, symbol, currencyCode) => {
+    const formatPrice = (rawAmount, symbol, currencyCode) => {
       const normalizedCurrencyCode = currencyCode ? currencyCode.toUpperCase() : '';
+      const amount = localizeDigits(rawAmount);
 
       if (priceDisplayFormat === 'without_currency_code') {
         return `${symbol} ${amount}`;
@@ -635,7 +1121,7 @@
     };
 
     const formatOriginalPrice = (amount) => {
-      const formattedAmount = amount.toFixed(2);
+      const formattedAmount = localizeDigits(amount.toFixed(2));
 
       if (priceDisplayFormat === 'without_currency_code') {
         return `${defaultCurrencySymbol} ${formattedAmount}`;
@@ -719,21 +1205,12 @@
     };
 
     const refreshOriginalPriceHoverTargets = () => {
+      if (!shouldShowOriginalPriceOnHover) return;
       document.querySelectorAll(moneySelector).forEach((priceElement) => {
-        if (!shouldShowOriginalPriceOnHover) {
-          priceElement.removeAttribute('title');
-          return;
-        }
-
         const baseAmount = getBaseAmountForPriceElement(priceElement);
-
-        if (baseAmount === null) {
-          priceElement.removeAttribute('title');
-          return;
+        if (baseAmount !== null) {
+          priceElement.setAttribute('title', `Original price: ${formatOriginalPrice(baseAmount)}`);
         }
-
-        const originalPriceLabel = `Original price: ${formatOriginalPrice(baseAmount)}`;
-        priceElement.setAttribute('title', originalPriceLabel);
       });
     };
 
@@ -761,13 +1238,6 @@
             priceElement.textContent = priceCalculated;
           }else{
             priceElement.textContent = priceCalculated;
-          }
-
-          if (shouldShowOriginalPriceOnHover) {
-            const originalPriceLabel = `Original price: ${formatOriginalPrice(baseAmount)}`;
-            priceElement.setAttribute('title', originalPriceLabel);
-          } else {
-            priceElement.removeAttribute('title');
           }
         });
       });
@@ -889,6 +1359,7 @@
 
       const selectedCurrencyCode = listItem.getAttribute('data-currency') || '';
       const normalizedCurrencyCode = selectedCurrencyCode.toUpperCase();
+      const previousCurrencyCode = currentCurrencySelection?.currencyCode || defaultCurrencyCode || defaultCurrency;
       const selectedListItem = getCurrencyListItem(normalizedCurrencyCode) || listItem;
       const rate = selectedListItem.getAttribute('data-rate');
       const img = selectedListItem.querySelector('img');
@@ -911,7 +1382,7 @@
         const instanceText = instanceLabel ? instanceLabel.textContent : text;
         const instanceCurrencyName = displayListItem.getAttribute('data-name') || currencyName;
         const buttonImage = instance.button.querySelector('img');
-        const buttonLabel = instance.button.querySelector('span');
+        const buttonLabel = instance.button.querySelector('.currency-widget__button-content span');
 
         instance.lists.forEach((item) => {
           item.classList.toggle('active', item === instanceListItem);
@@ -922,14 +1393,22 @@
         }
 
         if (buttonLabel) {
-          buttonLabel.textContent = instanceText;
+          buttonLabel.textContent = instance.combined ? instanceCurrencyName : instanceText;
         }
 
         instance.button.setAttribute('data-currency-name', instanceCurrencyName);
         instance.button.setAttribute('data-currency-code', normalizedCurrencyCode);
 
-        instance.dropdown.classList.remove('active');
-        instance.button.classList.remove('active');
+        if (instance.combined) {
+          const summary = instance.combined.querySelector('[data-combined-currency]');
+          summary.textContent = displayCurrencyName ? instanceCurrencyName : normalizedCurrencyCode;
+          if (shouldShowCurrencyNameOnHover && !displayCurrencyName) summary.title = instanceCurrencyName;
+        } else {
+          if (shouldShowCurrencyNameOnHover && !displayCurrencyName) instance.button.title = instanceCurrencyName;
+          instance.dropdown.classList.remove('active');
+          instance.button.classList.remove('active');
+          instance.button.setAttribute('aria-expanded', 'false');
+        }
       });
 
       currentCurrencySelection = {
@@ -946,15 +1425,15 @@
         clearStoredCurrencyPreference();
       }
 
-      if (trackEvent) {
+      if (trackEvent && normalizedCurrencyCode !== previousCurrencyCode) {
         if (source === 'manual') {
-          trackAnalyticsEvent({
+          analytics?.track({
             eventType: 'currency_switch_manual',
             currencyCode: normalizedCurrencyCode,
             source
           });
-        } else {
-          trackAnalyticsEvent({
+        } else if (source === 'auto_detect' || source === 'fallback') {
+          analytics?.trackOnce(`qorixCurrencyAuto:${normalizedCurrencyCode}`, {
             eventType: 'currency_switch_auto',
             currencyCode: normalizedCurrencyCode,
             source
@@ -964,19 +1443,23 @@
     };
 
     widgetInstances.forEach((instance) => {
+      if (instance.combined) return;
       instance.button.addEventListener('click', (event) => {
         event.stopPropagation();
         const shouldOpenDropdown = !instance.dropdown.classList.contains('active');
 
         widgetInstances.forEach((otherInstance) => {
+          if (otherInstance.combined) return;
           otherInstance.dropdown.classList.remove('active');
           otherInstance.button.classList.remove('active');
+          otherInstance.button.setAttribute('aria-expanded', 'false');
         });
 
         if (shouldOpenDropdown) {
           positionInjectedDropdown(instance);
           instance.dropdown.classList.add('active');
           instance.button.classList.add('active');
+          instance.button.setAttribute('aria-expanded', 'true');
         }
       });
 
@@ -1019,68 +1502,69 @@
     });
 
     const initializeWidget = async () => {
-      await trackWidgetViewOnce();
-      await initializeExchangeRates();
+      await Promise.all([initializeExchangeRates(), analytics?.privacyReady()]);
       const initialCurrencyListItem = await getInitialCurrencyListItem();
       applyCurrencySelection(initialCurrencyListItem, { persistPreference: false, source: currentSelectionSource });
       refreshOriginalPriceHoverTargets();
       startPriceMutationObserver();
     };
 
-    initializeWidget();
+    const currencyReady = initializeWidget();
+    if (widgetInstances.length) {
+      window.QorixCurrency = {
+        ready: currencyReady,
+        get: () => currentCurrencySelection?.currencyCode || defaultCurrencyCode || defaultCurrency,
+        apply: (code) => applyCurrencySelection(getCurrencyListItem(code))
+      };
+    }
+    widgetInstances.forEach((instance) => {
+      if (!instance.combined) return;
+      window.QorixCombinedSwitcher?.mount(instance.combined, {
+        currencyReady,
+        getCurrency: () => currentCurrencySelection?.currencyCode || defaultCurrencyCode || defaultCurrency,
+        applyCurrency: (code) => applyCurrencySelection(getCurrencyListItem(code)),
+        applyLanguage: (languageCode, currencyCode) => document.dispatchEvent(new CustomEvent('qorix:select-language', {
+          detail: { languageCode, currencyCode }
+        }))
+      });
+    });
   });
 </script>
 <style>
-  [data-currency-converter-root] {
-    --w-bg: {{ theme_customisation.backgroundColor }};
-    --w-border-color: {{ theme_customisation.borderColor }};
-    --w-border-radius: {{ theme_customisation.borderRadius }}px;
-    --w-text-color: {{ theme_customisation.textColor }};
-    --w-hover-color: {{ theme_customisation.hoverColor }};
-    --w-bg-hover: {{ theme_customisation.hoverBackground }};
-    {% if theme_customisation.shadow == "subtle" %}
-    --w-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    {% elsif theme_customisation.shadow == "strong" %}
+  [data-currency-converter-root],
+  [data-qorix-welcome-modal] {
+    --w-bg: {{ theme_customisation.backgroundColor | default: '#ffffff' | escape }};
+    --w-border-color: {{ theme_customisation.borderColor | default: '#b8b8b8' | escape }};
+    --w-border-radius: {{ theme_customisation.borderRadius | default: 8 | plus: 0 | at_least: 0 | at_most: 40 }}px;
+    --w-text-color: {{ theme_customisation.textColor | default: '#303030' | escape }};
+    --w-hover-color: {{ theme_customisation.hoverColor | default: '#202020' | escape }};
+    --w-bg-hover: {{ theme_customisation.hoverBackground | default: '#e7e7e7' | escape }};
+    {% if theme_customisation.shadow == "strong" %}
     --w-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-    {% else %}
+    {% elsif theme_customisation.shadow == "none" %}
     --w-shadow: none;
+    {% else %}
+    --w-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     {% endif %}
-    --w-dark-bg: #181818;
-    --w-dark-border-color: #3a3a3a;
-    --w-dark-text-color: #f5f5f5;
-    --w-dark-hover-color: #ffffff;
-    --w-dark-bg-hover: #252525;
-    --horizontal: {{ horizontal }}px;
-    --vertical: {{ vertical }}px;
+    --horizontal: {{ horizontal | plus: 0 | at_least: 0 | at_most: 200 }}px;
+    --vertical: {{ vertical | plus: 0 | at_least: 0 | at_most: 200 }}px;
   }
 
-  {% if dark_mode_support %}
-    @media (prefers-color-scheme: dark) {
-      [data-currency-converter-root] {
-        --w-bg: var(--w-dark-bg);
-        --w-border-color: var(--w-dark-border-color);
-        --w-text-color: var(--w-dark-text-color);
-        --w-hover-color: var(--w-dark-hover-color);
-        --w-bg-hover: var(--w-dark-bg-hover);
-      }
-    }
-  {% endif %}
-
-  {% unless visibility.enableOnDesktop %}
+  {% if visibility.enableOnDesktop == false %}
     @media screen and (min-width: 769px) {
       [data-currency-converter-root] {
         display: none !important;
       }
     }
-  {% endunless %}
+  {% endif %}
 
-  {% unless visibility.enableOnMobile %}
+  {% if visibility.enableOnMobile == false %}
     @media screen and (max-width: 768px) {
       [data-currency-converter-root] {
         display: none !important;
       }
     }
-  {% endunless %}
+  {% endif %}
 
 </style>
 {% endif %}

@@ -40,7 +40,7 @@ allowed_sources = [
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_themes"
+scopes = "read_files,read_locales,read_markets,read_products,read_themes,read_translations,write_files,write_locales,write_markets,write_translations,write_app_proxy"
 
 [auth]
 redirect_urls = [ "https://qorix-currency.nextvence.com/api/auth" ]

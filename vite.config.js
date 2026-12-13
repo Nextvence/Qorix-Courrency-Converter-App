@@ -1,5 +1,7 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { reactRouter } from "@react-router/dev/vite";
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 // Related: https://github.com/remix-run/remix/issues/2835#issuecomment-1144102176
@@ -18,6 +20,34 @@ if (
 const host = new URL(process.env.SHOPIFY_APP_URL || "http://localhost")
   .hostname;
 let hmrConfig;
+
+// Shopify CLI reserves /extensions for its extension development server.
+function storefrontPreviewStyles() {
+  const moduleId = "virtual:qorix-storefront-style";
+  const resolvedId = `\0${moduleId}`;
+  const stylesheet = normalizePath(
+    fileURLToPath(
+      new URL("./extensions/app-embed/assets/style.css", import.meta.url),
+    ),
+  );
+
+  return {
+    name: "qorix-storefront-style",
+    resolveId(id) {
+      if (id === moduleId) return resolvedId;
+    },
+    async load(id) {
+      if (id !== resolvedId) return;
+      this.addWatchFile(stylesheet);
+      return `export default ${JSON.stringify(await readFile(stylesheet, "utf8"))};`;
+    },
+    handleHotUpdate({ file, modules, server }) {
+      if (file !== stylesheet) return;
+      const previewStyles = server.moduleGraph.getModuleById(resolvedId);
+      if (previewStyles) return [...modules, previewStyles];
+    },
+  };
+}
 
 if (host === "localhost") {
   hmrConfig = {
@@ -48,7 +78,7 @@ export default defineConfig({
       allow: ["app", "node_modules"],
     },
   },
-  plugins: [reactRouter(), tsconfigPaths()],
+  plugins: [reactRouter(), tsconfigPaths(), storefrontPreviewStyles()],
   build: {
     assetsInlineLimit: 0,
   },

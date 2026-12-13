@@ -69,3 +69,27 @@ model Review {
   updatedAt DateTime @updatedAt
 }
 
+// One AI translation run of a shop's content into one language.
+// status: pending | running | completed | failed | cancelled
+model LanguageTranslationJob {
+  id                 String    @id @default(cuid())
+  shop               String
+  languageCode       String
+  locale             String
+  status             String    @default("pending")
+  stepIndex          Int       @default(0)
+  cursor             String?
+  processedResources Int       @default(0)
+  translatedFields   Int       @default(0)
+  failedFields       Int       @default(0)
+  lastError          String?
+  heartbeatAt        DateTime?
+  startedAt          DateTime?
+  finishedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([shop, languageCode, createdAt])
+  @@index([status, createdAt])
+}
+

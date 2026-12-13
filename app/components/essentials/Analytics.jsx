@@ -1,124 +1,197 @@
 import { Text } from "@shopify/polaris";
 
-export default function Analytics({ data, onToggleCurrencyStatus, isTogglingCurrencyStatus = false }) {
-    const analytics = data?.analytics || {};
-    const featureStatus = data?.featureStatus || {};
-    const formattedSessions = new Intl.NumberFormat("en-US").format(analytics.sessionsThisWeek || 0);
-    const formattedSwitches = new Intl.NumberFormat("en-US").format(analytics.currencySwitches || 0);
-    const currentWeekSwitches = analytics.currencySwitchesThisWeek || 0;
-    const previousWeekSwitches = analytics.currencySwitchesPreviousWeek || 0;
+const numberFormat = new Intl.NumberFormat("en-US");
 
-    let switchTrendLabel = "No switches yet";
-    let switchTrendTone = "subdued";
+function SwitchTrend({ current = 0, previous = 0 }) {
+  let label = "No switches yet";
+  let tone = "subdued";
+  let icon;
 
-    if (previousWeekSwitches > 0) {
-        const percentageChange = Math.round(((currentWeekSwitches - previousWeekSwitches) / previousWeekSwitches) * 100);
+  if (previous > 0) {
+    const change = Math.round(((current - previous) / previous) * 100);
+    label = change
+      ? `${change > 0 ? "+" : ""}${change}% vs last week`
+      : "No change vs last week";
+    tone = change > 0 ? "success" : change < 0 ? "critical" : "subdued";
+    icon = change > 0 ? "arrow-up" : change < 0 ? "arrow-down" : undefined;
+  } else if (current > 0) {
+    label = `${numberFormat.format(current)} ${current === 1 ? "switch" : "switches"} this week`;
+  }
 
-        if (percentageChange > 0) {
-            switchTrendLabel = `+ ${percentageChange}% vs last week`;
-            switchTrendTone = "success";
-        } else if (percentageChange < 0) {
-            switchTrendLabel = `- ${Math.abs(percentageChange)}% vs last week`;
-            switchTrendTone = "critical";
-        } else {
-            switchTrendLabel = "No change vs last week";
-        }
-    } else if (currentWeekSwitches > 0) {
-        switchTrendLabel = `${currentWeekSwitches} switch${currentWeekSwitches > 1 ? "es" : ""} this week`;
-        switchTrendTone = "success";
-    }
-    const isCurrencyEnabled = Boolean(featureStatus.enableCurrency);
-    return (
-        <s-stack paddingBlockEnd="base">
-            <s-query-container>
-                <s-grid gap="base" gridTemplateColumns="@container (inline-size > 500px) '1fr 1fr 1fr', '1fr'">
-                    <s-grid-item style={{ height: "100%" }}>
-                        <s-box style={{ height: "100%" }}>
-                            <s-section style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-                                <s-stack
-                                    direction="inline"
-                                    gap="small"
-                                    alignItems="center"
-                                    justifyContent="space-between"
-                                >
-                                    <s-heading>Sessions this week</s-heading>
-                                    <s-icon type="eye-check-mark" />
-                                </s-stack>
-                                <Text as="h2">{formattedSessions}</Text>
-                                <s-paragraph color="subdued">
-                                    Data appears after visitors switch currency.
-                                </s-paragraph>
-                            </s-section>
-                        </s-box>
-                    </s-grid-item>
+  return (
+    <s-stack direction="inline" alignItems="center" gap="small-500">
+      {icon && <s-icon type={icon} tone={tone} />}
+      <s-paragraph
+        color={tone === "subdued" ? "subdued" : undefined}
+        tone={tone !== "subdued" ? tone : undefined}
+      >
+        {label}
+      </s-paragraph>
+    </s-stack>
+  );
+}
 
-                    <s-grid-item style={{ height: "100%" }}>
-                        <s-box style={{ height: "100%" }}>
-                            <s-section style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-                                <s-stack
-                                    direction="inline"
-                                    gap="small"
-                                    alignItems="center"
-                                    justifyContent="space-between"
-                                >
-                                    <s-heading>Currency switches</s-heading>
-                                    <s-icon type="currency-convert" />
-                                </s-stack>
-                                <Text as="h2">{formattedSwitches}</Text>
-                                <s-paragraph tone={switchTrendTone}>{switchTrendLabel}</s-paragraph>
-                            </s-section>
-                        </s-box>
-                    </s-grid-item>
+export default function Analytics({
+  data,
+  onToggleFeature,
+  isSavingFeatureStatus = false,
+}) {
+  const analytics = data?.analytics || {};
+  const featureStatus = data?.featureStatus || {};
+  const languageCount = featureStatus.publishedLanguagesCount;
+  return (
+    <s-stack paddingBlockEnd="base">
+      <s-query-container>
+        <s-grid
+          gap="base"
+          gridTemplateColumns="@container (inline-size > 500px) '4fr 2.5fr 2.5fr 2.5fr', '1fr'"
+        >
+          <s-grid-item>
+            <s-box>
+              <s-section>
+                <s-heading>Feature status</s-heading>
 
-                    <s-grid-item style={{ height: "100%" }}>
-                        <s-box style={{ height: "100%" }}>
-                            <s-section style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-                                <s-heading>Feature status</s-heading>
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "space-between",
-                                        gap: "12px",
-                                        width: "100%",
-                                        paddingBlock: "10px",
-                                    }}
-                                >
-                                    <div
-                                        style={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            width: "44px",
-                                            height: "44px",
-                                            backgroundColor: "#f1f2f3",
-                                            borderRadius: "8px",
-                                            flexShrink: 0,
-                                        }}
-                                    >
-                                        <s-icon type="currency-convert" />
-                                    </div>
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                        <div style={{ fontWeight: "600", fontSize: "14px", color: "#303030", lineHeight: "1.3" }}>
-                                            Currency conversion
-                                        </div>
-                                        <div style={{ fontSize: "12px", color: "#6d7175", marginTop: "3px", lineHeight: "1.3" }}>
-                                            {featureStatus.activeCurrenciesCount || 0} currencies • {isCurrencyEnabled ? "Auto detect on" : "Auto detect off"}
-                                        </div>
-                                    </div>
-                                    <div style={{ flexShrink: 0, marginLeft: "8px" }}>
-                                        <s-switch
-                                            checked={Boolean(featureStatus.enableCurrency)}
-                                            disabled={isTogglingCurrencyStatus}
-                                            onChange={onToggleCurrencyStatus}
-                                        />
-                                    </div>
-                                </div>
-                            </s-section>
-                        </s-box>
-                    </s-grid-item>
-                </s-grid>
-            </s-query-container>
-        </s-stack>
-    );
+                <s-stack gap="base" paddingBlockStart="small-100">
+                  <s-grid gridTemplateColumns="50px 1fr auto" gap="small">
+                    <s-stack
+                      alignItems="center"
+                      justifyContent="center"
+                      background="subdued"
+                      borderRadius="base"
+                    >
+                      <s-icon type="currency-convert" />
+                    </s-stack>
+                    <s-stack>
+                      <s-heading fontSize="large">
+                        Currency conversion
+                      </s-heading>
+                      <s-paragraph color="subdued" fontSize="small-100">
+                        {featureStatus.activeCurrenciesCount || 0} currencies •{" "}
+                        {featureStatus.locationDetection
+                          ? "Auto detect on"
+                          : "Auto detect off"}
+                      </s-paragraph>
+                    </s-stack>
+                    <s-switch
+                      label="Currency conversion"
+                      labelAccessibilityVisibility="exclusive"
+                      checked={featureStatus.enableCurrency}
+                      disabled={isSavingFeatureStatus}
+                      onChange={(event) =>
+                        onToggleFeature(
+                          "enableCurrency",
+                          event.currentTarget.checked,
+                        )
+                      }
+                    />
+                  </s-grid>
+
+                  <s-divider color="strong"></s-divider>
+
+                  <s-grid gridTemplateColumns="50px 1fr auto" gap="small">
+                    <s-stack
+                      alignItems="center"
+                      justifyContent="center"
+                      background="subdued"
+                      borderRadius="base"
+                    >
+                      <s-icon type="language-translate" />
+                    </s-stack>
+                    <s-stack>
+                      <s-heading>Language translation</s-heading>
+                      <s-paragraph color="subdued" fontSize="small-100">
+                        {languageCount == null
+                          ? "Published languages unavailable"
+                          : `${languageCount} published ${languageCount === 1 ? "language" : "languages"}`}
+                      </s-paragraph>
+                    </s-stack>
+                    <s-switch
+                      label="Language translation"
+                      labelAccessibilityVisibility="exclusive"
+                      checked={featureStatus.enableLanguage}
+                      disabled={isSavingFeatureStatus}
+                      onChange={(event) =>
+                        onToggleFeature(
+                          "enableLanguage",
+                          event.currentTarget.checked,
+                        )
+                      }
+                    />
+                  </s-grid>
+                </s-stack>
+              </s-section>
+            </s-box>
+          </s-grid-item>
+
+          <s-grid-item>
+            <s-box>
+              <s-section>
+                <s-stack
+                  direction="inline"
+                  gap="small"
+                  alignItems="center"
+                  justifyContent="space-between"
+                >
+                  <s-heading>Sessions this week</s-heading>
+                  <s-icon type="eye-check-mark" />
+                </s-stack>
+                <Text as="h2">
+                  {numberFormat.format(analytics.sessionsThisWeek || 0)}
+                </Text>
+                <s-paragraph color="subdued">
+                  Storefront sessions with widget activity.
+                </s-paragraph>
+              </s-section>
+            </s-box>
+          </s-grid-item>
+
+          <s-grid-item>
+            <s-box>
+              <s-section>
+                <s-stack
+                  direction="inline"
+                  gap="small"
+                  alignItems="center"
+                  justifyContent="space-between"
+                >
+                  <s-heading>Currency switches</s-heading>
+                  <s-icon type="language-translate" />
+                </s-stack>
+                <Text as="h2">
+                  {numberFormat.format(analytics.currencySwitches || 0)}
+                </Text>
+                <SwitchTrend
+                  current={analytics.currencySwitchesThisWeek}
+                  previous={analytics.currencySwitchesPreviousWeek}
+                />
+              </s-section>
+            </s-box>
+          </s-grid-item>
+
+          <s-grid-item>
+            <s-box>
+              <s-section>
+                <s-stack
+                  direction="inline"
+                  gap="small"
+                  alignItems="center"
+                  justifyContent="space-between"
+                >
+                  <s-heading>Language switches</s-heading>
+                  <s-icon type="language-translate" />
+                </s-stack>
+                <Text as="h2">
+                  {numberFormat.format(analytics.languageSwitches || 0)}
+                </Text>
+                <SwitchTrend
+                  current={analytics.languageSwitchesThisWeek}
+                  previous={analytics.languageSwitchesPreviousWeek}
+                />
+              </s-section>
+            </s-box>
+          </s-grid-item>
+        </s-grid>
+      </s-query-container>
+    </s-stack>
+  );
 }
