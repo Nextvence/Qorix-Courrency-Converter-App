@@ -1,0 +1,786 @@
+[
+  {
+    "code": "af",
+    "name": "Afrikaans",
+    "flag": "ZA"
+  },
+  {
+    "code": "sq",
+    "name": "Albanian",
+    "nativeName": "shqip",
+    "flag": "AL"
+  },
+  {
+    "code": "am",
+    "name": "Amharic",
+    "nativeName": "አማርኛ",
+    "flag": "ET"
+  },
+  {
+    "code": "ar",
+    "name": "Arabic",
+    "flag": "SA"
+  },
+  {
+    "code": "hy",
+    "name": "Armenian",
+    "flag": "AM"
+  },
+  {
+    "code": "as",
+    "name": "Assamese",
+    "nativeName": "অসমীয়া",
+    "flag": "IN"
+  },
+  {
+    "code": "az",
+    "name": "Azerbaijani",
+    "nativeName": "azərbaycanca",
+    "flag": "AZ"
+  },
+  {
+    "code": "bm",
+    "name": "Bambara",
+    "nativeName": "bamanankan",
+    "flag": "ML"
+  },
+  {
+    "code": "eu",
+    "name": "Basque",
+    "nativeName": "euskara",
+    "flag": "ES"
+  },
+  {
+    "code": "be",
+    "name": "Belarusian",
+    "nativeName": "беларуская",
+    "flag": "BY"
+  },
+  {
+    "code": "bn",
+    "name": "Bengali",
+    "flag": "BD"
+  },
+  {
+    "code": "bs",
+    "name": "Bosnian",
+    "flag": "BA"
+  },
+  {
+    "code": "br",
+    "name": "Breton",
+    "nativeName": "brezhoneg",
+    "flag": "FR"
+  },
+  {
+    "code": "bg",
+    "name": "Bulgarian",
+    "flag": "BG"
+  },
+  {
+    "code": "ca",
+    "name": "Catalan",
+    "flag": "ES_CT"
+  },
+  {
+    "code": "ce",
+    "name": "Chechen",
+    "nativeName": "нохчийн",
+    "flag": "RU"
+  },
+  {
+    "code": "zh-TW",
+    "name": "Chinese (Traditional)",
+    "nativeName": "中文（台灣）",
+    "flag": "TW"
+  },
+  {
+    "code": "cu",
+    "name": "Church Slavic",
+    "nativeName": "словѣньскъ ѩꙁꙑкъ",
+    "flag": "RU"
+  },
+  {
+    "code": "kw",
+    "name": "Cornish",
+    "nativeName": "kernewek",
+    "flag": "GB"
+  },
+  {
+    "code": "hr",
+    "name": "Croatian",
+    "flag": "HR"
+  },
+  {
+    "code": "cs",
+    "name": "Czech",
+    "flag": "CZ"
+  },
+  {
+    "code": "da",
+    "name": "Danish",
+    "nativeName": "dansk",
+    "flag": "DK"
+  },
+  {
+    "code": "nl",
+    "name": "Dutch",
+    "flag": "NL"
+  },
+  {
+    "code": "dz",
+    "name": "Dzongkha",
+    "nativeName": "ཇོང་ཁ",
+    "flag": "BT"
+  },
+  {
+    "code": "en",
+    "name": "English",
+    "flag": "US"
+  },
+  {
+    "code": "eo",
+    "name": "Esperanto",
+    "flag": "PL"
+  },
+  {
+    "code": "et",
+    "name": "Estonian",
+    "flag": "EE"
+  },
+  {
+    "code": "ee",
+    "name": "Ewe",
+    "nativeName": "eʋegbe",
+    "flag": "GH"
+  },
+  {
+    "code": "fo",
+    "name": "Faroese",
+    "nativeName": "føroyskt",
+    "flag": "FO"
+  },
+  {
+    "code": "fil",
+    "name": "Filipino",
+    "flag": "PH"
+  },
+  {
+    "code": "fi",
+    "name": "Finnish",
+    "flag": "FI"
+  },
+  {
+    "code": "fr",
+    "name": "French",
+    "flag": "FR"
+  },
+  {
+    "code": "fy",
+    "name": "Frisian",
+    "nativeName": "Frysk",
+    "flag": "NL"
+  },
+  {
+    "code": "ff",
+    "name": "Fulani",
+    "nativeName": "Fulfulde",
+    "flag": "SN"
+  },
+  {
+    "code": "gl",
+    "name": "Galician",
+    "nativeName": "galego",
+    "flag": "ES"
+  },
+  {
+    "code": "ka",
+    "name": "Georgian",
+    "flag": "GE"
+  },
+  {
+    "code": "de",
+    "name": "German",
+    "flag": "DE"
+  },
+  {
+    "code": "el",
+    "name": "Greek",
+    "flag": "GR"
+  },
+  {
+    "code": "gu",
+    "name": "Gujarati",
+    "nativeName": "ગુજરાતી",
+    "flag": "IN"
+  },
+  {
+    "code": "ha",
+    "name": "Hausa",
+    "flag": "NG"
+  },
+  {
+    "code": "he",
+    "name": "Hebrew",
+    "flag": "GB"
+  },
+  {
+    "code": "hi",
+    "name": "Hindi",
+    "flag": "IN"
+  },
+  {
+    "code": "hu",
+    "name": "Hungarian",
+    "flag": "HU"
+  },
+  {
+    "code": "is",
+    "name": "Icelandic",
+    "flag": "IS"
+  },
+  {
+    "code": "ig",
+    "name": "Igbo",
+    "flag": "NG"
+  },
+  {
+    "code": "id",
+    "name": "Indonesian",
+    "flag": "ID"
+  },
+  {
+    "code": "ia",
+    "name": "Interlingua",
+    "nativeName": "interlingua",
+    "flag": "US"
+  },
+  {
+    "code": "ga",
+    "name": "Irish",
+    "nativeName": "Gaeilge",
+    "flag": "IE"
+  },
+  {
+    "code": "it",
+    "name": "Italian",
+    "flag": "IT"
+  },
+  {
+    "code": "ja",
+    "name": "Japanese",
+    "flag": "JP"
+  },
+  {
+    "code": "jv",
+    "name": "Javanese",
+    "nativeName": "Jawa",
+    "flag": "ID"
+  },
+  {
+    "code": "kl",
+    "name": "Kalaallisut",
+    "nativeName": "kalaallisut",
+    "flag": "GL"
+  },
+  {
+    "code": "kn",
+    "name": "Kannada",
+    "nativeName": "ಕನ್ನಡ",
+    "flag": "IN"
+  },
+  {
+    "code": "ks",
+    "name": "Kashmiri",
+    "nativeName": "کٲشُر",
+    "flag": "IN"
+  },
+  {
+    "code": "kk",
+    "name": "Kazakh",
+    "nativeName": "қазақ тілі",
+    "flag": "KZ"
+  },
+  {
+    "code": "km",
+    "name": "Khmer",
+    "nativeName": "ភាសាខ្មែរ",
+    "flag": "KH"
+  },
+  {
+    "code": "ki",
+    "name": "Kikuyu",
+    "nativeName": "Gikuyu",
+    "flag": "KE"
+  },
+  {
+    "code": "rw",
+    "name": "Kinyarwanda",
+    "nativeName": "Ikinyarwanda",
+    "flag": "RW"
+  },
+  {
+    "code": "ko",
+    "name": "Korean",
+    "flag": "KR"
+  },
+  {
+    "code": "ku",
+    "name": "Kurdish (Kurmanji)",
+    "nativeName": "kurdî (kurmancî)",
+    "flag": "TR"
+  },
+  {
+    "code": "ckb",
+    "name": "Kurdish (Sorani)",
+    "nativeName": "کوردی",
+    "flag": "IQ"
+  },
+  {
+    "code": "ky",
+    "name": "Kyrgyz",
+    "nativeName": "кыргызча",
+    "flag": "KG"
+  },
+  {
+    "code": "lo",
+    "name": "Lao",
+    "nativeName": "ລາວ",
+    "flag": "LA"
+  },
+  {
+    "code": "la",
+    "name": "Latin",
+    "nativeName": "Latina",
+    "flag": "VA"
+  },
+  {
+    "code": "lv",
+    "name": "Latvian",
+    "flag": "LV"
+  },
+  {
+    "code": "ln",
+    "name": "Lingala",
+    "nativeName": "lingála",
+    "flag": "CD"
+  },
+  {
+    "code": "lt",
+    "name": "Lithuanian",
+    "flag": "LT"
+  },
+  {
+    "code": "lu",
+    "name": "Luba-Katanga",
+    "nativeName": "Tshiluba",
+    "flag": "CD"
+  },
+  {
+    "code": "lg",
+    "name": "Luganda",
+    "flag": "UG"
+  },
+  {
+    "code": "lb",
+    "name": "Luxembourgish",
+    "nativeName": "Lëtzebuergesch",
+    "flag": "LU"
+  },
+  {
+    "code": "mk",
+    "name": "Macedonian",
+    "flag": "MK"
+  },
+  {
+    "code": "mg",
+    "name": "Malagasy",
+    "flag": "MG"
+  },
+  {
+    "code": "ms",
+    "name": "Malay",
+    "flag": "MY"
+  },
+  {
+    "code": "ml",
+    "name": "Malayalam",
+    "flag": "IN"
+  },
+  {
+    "code": "mt",
+    "name": "Maltese",
+    "nativeName": "Malti",
+    "flag": "MT"
+  },
+  {
+    "code": "zh",
+    "name": "Mandarin",
+    "flag": "CN"
+  },
+  {
+    "code": "gv",
+    "name": "Manx",
+    "nativeName": "Gaelg",
+    "flag": "IM"
+  },
+  {
+    "code": "mi",
+    "name": "Maori",
+    "nativeName": "Māori",
+    "flag": "NZ"
+  },
+  {
+    "code": "mr",
+    "name": "Marathi",
+    "nativeName": "मराठी",
+    "flag": "IN"
+  },
+  {
+    "code": "mn",
+    "name": "Mongolian",
+    "nativeName": "монгол",
+    "flag": "MN"
+  },
+  {
+    "code": "my",
+    "name": "Myanmar (Burmese)",
+    "nativeName": "မြန်မာဘာသာ",
+    "flag": "MM"
+  },
+  {
+    "code": "ne",
+    "name": "Nepali",
+    "flag": "NP"
+  },
+  {
+    "code": "nd",
+    "name": "North Ndebele",
+    "nativeName": "isiNdebele",
+    "flag": "ZW"
+  },
+  {
+    "code": "no",
+    "name": "Norwegian",
+    "flag": "NO"
+  },
+  {
+    "code": "nn",
+    "name": "Norwegian Nynorsk",
+    "nativeName": "norsk nynorsk",
+    "flag": "NO"
+  },
+  {
+    "code": "or",
+    "name": "Odia (Oriya)",
+    "nativeName": "ଓଡ଼ିଆ",
+    "flag": "IN"
+  },
+  {
+    "code": "om",
+    "name": "Oromo",
+    "nativeName": "Oromoo",
+    "flag": "ET"
+  },
+  {
+    "code": "os",
+    "name": "Ossetian",
+    "nativeName": "ирон",
+    "flag": "RU"
+  },
+  {
+    "code": "ps",
+    "name": "Pashto",
+    "nativeName": "پښتو",
+    "flag": "AF"
+  },
+  {
+    "code": "fa",
+    "name": "Persian",
+    "flag": "IR"
+  },
+  {
+    "code": "pl",
+    "name": "Polish",
+    "nativeName": "polski",
+    "flag": "PL"
+  },
+  {
+    "code": "pt",
+    "name": "Portuguese",
+    "flag": "PT"
+  },
+  {
+    "code": "pt-BR",
+    "name": "Portuguese (Brazil)",
+    "nativeName": "português",
+    "flag": "BR"
+  },
+  {
+    "code": "pa",
+    "name": "Punjabi (Gurmukhi)",
+    "nativeName": "ਪੰਜਾਬੀ",
+    "flag": "IN"
+  },
+  {
+    "code": "qu",
+    "name": "Quechua",
+    "nativeName": "Runa Simi",
+    "flag": "PE"
+  },
+  {
+    "code": "ro",
+    "name": "Romanian",
+    "flag": "RO"
+  },
+  {
+    "code": "rm",
+    "name": "Romansh",
+    "nativeName": "rumantsch",
+    "flag": "CH"
+  },
+  {
+    "code": "rn",
+    "name": "Rundi",
+    "nativeName": "ikirundi",
+    "flag": "BI"
+  },
+  {
+    "code": "ru",
+    "name": "Russian",
+    "flag": "RU"
+  },
+  {
+    "code": "se",
+    "name": "Sami (North)",
+    "nativeName": "davvisámegiella",
+    "flag": "NO"
+  },
+  {
+    "code": "sg",
+    "name": "Sango",
+    "nativeName": "Sängö",
+    "flag": "CF"
+  },
+  {
+    "code": "sa",
+    "name": "Sanskrit",
+    "nativeName": "संस्कृतम्",
+    "flag": "IN"
+  },
+  {
+    "code": "sc",
+    "name": "Sardinian",
+    "nativeName": "sardu",
+    "flag": "IT"
+  },
+  {
+    "code": "gd",
+    "name": "Scots Gaelic",
+    "nativeName": "Gàidhlig",
+    "flag": "GB_SCT"
+  },
+  {
+    "code": "sr",
+    "name": "Serbian",
+    "flag": "RS"
+  },
+  {
+    "code": "sh",
+    "name": "Serbo-Croatian",
+    "nativeName": "srpskohrvatski",
+    "flag": "RS"
+  },
+  {
+    "code": "sn",
+    "name": "Shona",
+    "nativeName": "chiShona",
+    "flag": "ZW"
+  },
+  {
+    "code": "ii",
+    "name": "Sichuan Yi",
+    "nativeName": "ꆈꌠꉙ",
+    "flag": "CN"
+  },
+  {
+    "code": "sd",
+    "name": "Sindhi",
+    "nativeName": "سنڌي",
+    "flag": "PK"
+  },
+  {
+    "code": "si",
+    "name": "Sinhala",
+    "nativeName": "සිංහල",
+    "flag": "LK"
+  },
+  {
+    "code": "sk",
+    "name": "Slovak",
+    "flag": "SK"
+  },
+  {
+    "code": "sl",
+    "name": "Slovenian",
+    "flag": "SI"
+  },
+  {
+    "code": "so",
+    "name": "Somali",
+    "nativeName": "Soomaaliga",
+    "flag": "SO"
+  },
+  {
+    "code": "es",
+    "name": "Spanish",
+    "flag": "ES"
+  },
+  {
+    "code": "su",
+    "name": "Sundanese",
+    "nativeName": "Sunda",
+    "flag": "ID"
+  },
+  {
+    "code": "sw",
+    "name": "Swahili",
+    "flag": "KE"
+  },
+  {
+    "code": "sv",
+    "name": "Swedish",
+    "flag": "SE"
+  },
+  {
+    "code": "tg",
+    "name": "Tajik",
+    "nativeName": "тоҷикӣ",
+    "flag": "TJ"
+  },
+  {
+    "code": "ta",
+    "name": "Tamil",
+    "flag": "IN"
+  },
+  {
+    "code": "tt",
+    "name": "Tatar",
+    "nativeName": "татарча",
+    "flag": "RU"
+  },
+  {
+    "code": "te",
+    "name": "Telugu",
+    "nativeName": "తెలుగు",
+    "flag": "IN"
+  },
+  {
+    "code": "th",
+    "name": "Thai",
+    "flag": "TH"
+  },
+  {
+    "code": "bo",
+    "name": "Tibetan",
+    "nativeName": "བོད་ཡིག",
+    "flag": "CN"
+  },
+  {
+    "code": "ti",
+    "name": "Tigrinya",
+    "nativeName": "ትግርኛ",
+    "flag": "ER"
+  },
+  {
+    "code": "to",
+    "name": "Tongan",
+    "nativeName": "lea faka-Tonga",
+    "flag": "TO"
+  },
+  {
+    "code": "tr",
+    "name": "Turkish",
+    "flag": "TR"
+  },
+  {
+    "code": "tk",
+    "name": "Turkmen",
+    "nativeName": "Türkmençe",
+    "flag": "TM"
+  },
+  {
+    "code": "ak",
+    "name": "Twi",
+    "nativeName": "Akan",
+    "flag": "GH"
+  },
+  {
+    "code": "uk",
+    "name": "Ukrainian",
+    "flag": "UA"
+  },
+  {
+    "code": "ur",
+    "name": "Urdu",
+    "nativeName": "اردو",
+    "flag": "PK"
+  },
+  {
+    "code": "ug",
+    "name": "Uyghur",
+    "nativeName": "ئۇيغۇرچە",
+    "flag": "CN"
+  },
+  {
+    "code": "uz",
+    "name": "Uzbek",
+    "nativeName": "oʻzbekcha",
+    "flag": "UZ"
+  },
+  {
+    "code": "vi",
+    "name": "Vietnamese",
+    "flag": "VN"
+  },
+  {
+    "code": "vo",
+    "name": "Volapük",
+    "nativeName": "Volapük",
+    "flag": "DE"
+  },
+  {
+    "code": "cy",
+    "name": "Welsh",
+    "flag": "GB_WLS"
+  },
+  {
+    "code": "wo",
+    "name": "Wolof",
+    "flag": "SN"
+  },
+  {
+    "code": "xh",
+    "name": "Xhosa",
+    "nativeName": "isiXhosa",
+    "flag": "ZA"
+  },
+  {
+    "code": "yi",
+    "name": "Yiddish",
+    "nativeName": "ייִדיש",
+    "flag": "GB"
+  },
+  {
+    "code": "yo",
+    "name": "Yoruba",
+    "nativeName": "Yorùbá",
+    "flag": "NG"
+  },
+  {
+    "code": "zu",
+    "name": "Zulu",
+    "nativeName": "isiZulu",
+    "flag": "ZA"
+  }
+]

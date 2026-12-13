@@ -10,14 +10,18 @@ import {
   useLoaderData,
   useRouteLoaderData,
 } from "react-router";
-import { useNavigation } from "react-router";
 import { useRevalidator } from "react-router";
-import Loader from "../components/essentials/Loader.jsx";
 
 import { authenticate } from "../shopify.server";
 import { getEmbedStatusForShop } from "../utils/embed.server";
 import { getCurrencyFormats } from "../utils/currency.server";
-import { ensureAppMetafields } from "../utils/metafields.server";
+import {
+  ensureAppMetafields,
+  getAppInstallationMetafields,
+  saveAppMetafieldValues,
+} from "../utils/metafields.server";
+import { defaultSettingsGeneral } from "../utils/store-default.server";
+import { getLocaleOverview } from "../utils/shop-locales.server";
 import { useEffect, useRef, useState } from "react";
 import { getBillingMode } from "../utils/hybridBilling.server";
 import ReviewWidget from "../components/essentials/reviewModel.jsx";
@@ -26,7 +30,7 @@ import { useAppBridge, SaveBar } from "@shopify/app-bridge-react";
 
 export const loader = async ({ request }) => {
   const { getAnalyticsSummary } = await import("../utils/analytics.server");
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const billing = await getBillingMode(request);
 
   const { metafieldMap } = await ensureAppMetafields(admin, [
@@ -42,7 +46,6 @@ export const loader = async ({ request }) => {
         primaryDomain {
           host
         }
-        url
       }
     }`,
   );
@@ -57,7 +60,10 @@ export const loader = async ({ request }) => {
   );
   const currencyFormats = await getCurrencyFormats(admin);
   const json = await response.json();
-  const shopDomain = json?.data?.shop?.url;
+  const localeOverview = await getLocaleOverview(admin).catch((error) => {
+    console.warn("Could not load published languages:", error.message);
+    return null;
+  });
 
   const currentWeekStart = new Date();
   currentWeekStart.setHours(0, 0, 0, 0);
@@ -69,6 +75,9 @@ export const loader = async ({ request }) => {
     currencySwitches: 0,
     currencySwitchesThisWeek: 0,
     currencySwitchesPreviousWeek: 0,
+    languageSwitches: 0,
+    languageSwitchesThisWeek: 0,
+    languageSwitchesPreviousWeek: 0,
     manualSwitches: 0,
     autoSwitches: 0,
     topCurrency: null,
@@ -79,7 +88,7 @@ export const loader = async ({ request }) => {
 
   try {
     analytics = await getAnalyticsSummary({
-      shop: shopDomain,
+      shop: session.shop,
       currentWeekStart,
       previousWeekStart,
     });
@@ -101,9 +110,14 @@ export const loader = async ({ request }) => {
     currencyFormats: currencyFormats.shop,
     analytics,
     featureStatus: {
-      enableCurrency: Boolean(
-        metafieldMap.settings_general?.appBehavior?.enableCurrency,
-      ),
+      enableCurrency:
+        metafieldMap.settings_general?.appBehavior?.enableCurrency !== false,
+      enableLanguage:
+        metafieldMap.settings_general?.appBehavior?.enableLanguage !== false,
+      publishedLanguagesCount:
+        localeOverview?.shopLocales.filter(
+          ({ primary, published }) => primary || published,
+        ).length ?? null,
       activeCurrenciesCount:
         metafieldMap.currency_general?.activeCurrencies?.length || 0,
       locationDetection: Boolean(
@@ -118,67 +132,49 @@ export const action = async ({ request }) => {
   const formData = await request.formData();
   const actionType = formData.get("actionType");
 
-  if (actionType !== "toggle_currency_status") {
+  if (
+    actionType !== "save_feature_status" &&
+    actionType !== "toggle_currency_status"
+  ) {
     return Response.json({ ok: false }, { status: 400 });
   }
 
-  const { currentAppInstallationId, metafieldMap } = await ensureAppMetafields(
-    admin,
-    ["settings_general"],
-  );
-  const nextEnabled = formData.get("enableCurrency") === "true";
-  const currentSettingsGeneral = metafieldMap.settings_general || {};
-  const updatedSettingsGeneral = {
-    ...currentSettingsGeneral,
-    appBehavior: {
-      ...(currentSettingsGeneral.appBehavior || {}),
-      enableCurrency: nextEnabled,
-    },
-  };
-
-  const response = await admin.graphql(
-    `#graphql
-    mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) {
-      metafieldsSet(metafields: $metafields) {
-        userErrors {
-          field
-          message
-        }
-      }
-    }`,
-    {
-      variables: {
-        metafields: [
-          {
-            ownerId: currentAppInstallationId,
-            namespace: "currency_converter",
-            key: "settings_general",
-            type: "json",
-            value: JSON.stringify(updatedSettingsGeneral),
-          },
-        ],
-      },
-    },
-  );
-
-  const result = await response.json();
-  const userErrors = result?.data?.metafieldsSet?.userErrors || [];
-
-  if (userErrors.length) {
-    return Response.json({ ok: false, userErrors }, { status: 400 });
+  const changes = {};
+  for (const key of ["enableCurrency", "enableLanguage"]) {
+    if (!formData.has(key)) continue;
+    const value = formData.get(key);
+    if (value !== "true" && value !== "false") {
+      return Response.json(
+        { ok: false, error: "Invalid feature setting." },
+        { status: 400 },
+      );
+    }
+    changes[key] = value === "true";
   }
-
-  return Response.json({ ok: true, enableCurrency: nextEnabled });
+  try {
+    const installation = await getAppInstallationMetafields(admin);
+    const current =
+      installation.metafieldMap.settings_general ||
+      (await defaultSettingsGeneral(admin));
+    await saveAppMetafieldValues(admin, installation, {
+      settings_general: {
+        ...current,
+        appBehavior: { ...current.appBehavior, ...changes },
+      },
+    });
+    return { ok: true, ...changes };
+  } catch (error) {
+    return Response.json(
+      {
+        ok: false,
+        error: error.message || "Feature settings could not be saved.",
+      },
+      { status: 400 },
+    );
+  }
 };
 
 export default function Index() {
-  const navigation = useNavigation();
-  const isLoading = navigation.state === "loading";
-
-  if (isLoading) {
-    return <Loader />;
-  }
-
   const { appName, apiKey } = useRouteLoaderData("routes/app");
   const loaderData = useLoaderData();
   const revalidator = useRevalidator();
@@ -190,13 +186,8 @@ export default function Index() {
   );
   const activationUrl = `https://${loaderData?.shop?.myshopifyDomain}/admin/themes/current/editor?context=apps&template=index&activateAppId=${apiKey}/qorix-currency-converter-embed`;
 
-  const savedEnableCurrency = Boolean(loaderData.featureStatus?.enableCurrency);
-  const [currentEnableCurrency, setCurrentEnableCurrency] =
-    useState(savedEnableCurrency);
-
-  useEffect(() => {
-    setCurrentEnableCurrency(Boolean(loaderData.featureStatus?.enableCurrency));
-  }, [loaderData.featureStatus?.enableCurrency]);
+  const [featureChanges, setFeatureChanges] = useState({});
+  const featureStatus = { ...loaderData.featureStatus, ...featureChanges };
 
   useEffect(() => {
     setIsAppEnabled(loaderData.embedStatus == "ENABLED");
@@ -213,31 +204,34 @@ export default function Index() {
   // };
 
   const isVerifyingEmbedStatus = revalidator.state === "loading";
-  const isTogglingCurrencyStatus = toggleFetcher.state !== "idle";
+  const isSavingFeatureStatus = toggleFetcher.state !== "idle";
 
-  const handleToggleCurrencyStatus = () => {
-    const nextValue = !currentEnableCurrency;
-    setCurrentEnableCurrency(nextValue);
-    if (nextValue !== savedEnableCurrency) {
-      shopify.saveBar.show("save-bar");
-    } else {
-      shopify.saveBar.hide("save-bar");
-    }
+  const handleToggleFeature = (key, checked) => {
+    const next = { ...featureChanges };
+    if (checked === loaderData.featureStatus[key]) delete next[key];
+    else next[key] = checked;
+    setFeatureChanges(next);
+    if (Object.keys(next).length) shopify.saveBar.show("save-bar");
+    else shopify.saveBar.hide("save-bar");
   };
 
   const handleSave = () => {
     toggleFetcher.submit(
       {
-        actionType: "toggle_currency_status",
-        enableCurrency: String(currentEnableCurrency),
+        actionType: "save_feature_status",
+        ...Object.fromEntries(
+          Object.entries(featureChanges).map(([key, value]) => [
+            key,
+            String(value),
+          ]),
+        ),
       },
       { method: "post" },
     );
-    shopify.saveBar.hide("save-bar");
   };
 
   const handleDiscard = () => {
-    setCurrentEnableCurrency(savedEnableCurrency);
+    setFeatureChanges({});
     shopify.saveBar.hide("save-bar");
   };
 
@@ -250,13 +244,14 @@ export default function Index() {
     ) {
       prevToggleDataRef.current = toggleFetcher.data;
       if (toggleFetcher.data.ok) {
-        shopify.toast.show(
-          toggleFetcher.data.enableCurrency
-            ? "Currency conversion on"
-            : "Currency conversion off",
-          { duration: 2000 },
-        );
+        setFeatureChanges({});
+        shopify.toast.show("Feature settings saved", { duration: 2000 });
         shopify.saveBar.hide("save-bar");
+      } else {
+        shopify.toast.show(
+          toggleFetcher.data.error || "Feature settings could not be saved.",
+          { isError: true },
+        );
       }
     }
   }, [toggleFetcher.state, toggleFetcher.data, shopify]);
@@ -267,11 +262,14 @@ export default function Index() {
         <button
           variant="primary"
           onClick={handleSave}
-          loading={isTogglingCurrencyStatus ? "" : undefined}
+          disabled={isSavingFeatureStatus}
+          loading={isSavingFeatureStatus ? "" : undefined}
         >
           Save
         </button>
-        <button onClick={handleDiscard}>Discard</button>
+        <button disabled={isSavingFeatureStatus} onClick={handleDiscard}>
+          Discard
+        </button>
       </SaveBar>
       <s-stack
         direction="inline"
@@ -405,13 +403,10 @@ export default function Index() {
       <Analytics
         data={{
           analytics: loaderData.analytics,
-          featureStatus: {
-            ...loaderData.featureStatus,
-            enableCurrency: currentEnableCurrency,
-          },
+          featureStatus,
         }}
-        onToggleCurrencyStatus={handleToggleCurrencyStatus}
-        isTogglingCurrencyStatus={isTogglingCurrencyStatus}
+        onToggleFeature={handleToggleFeature}
+        isSavingFeatureStatus={isSavingFeatureStatus}
       />
       {/* analytics section end */}
 

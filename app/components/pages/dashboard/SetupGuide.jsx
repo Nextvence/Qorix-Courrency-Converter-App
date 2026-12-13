@@ -54,19 +54,19 @@ export default function SetupGuide({ data, handleUpdate }) {
     if (typeof document === "undefined") return false;
     return (
       decodeHtml(currencyFormats?.currencyFormats?.moneyFormat) ===
-      defaultMoneyFormat &&
+        defaultMoneyFormat &&
       decodeHtml(currencyFormats?.currencyFormats?.moneyWithCurrencyFormat) ===
-      defaultMoneyWithCurrencyFormat
+        defaultMoneyWithCurrencyFormat
     );
   });
 
   useEffect(() => {
     setIsMoneyFormatUpdated(
       decodeHtml(currencyFormats?.currencyFormats?.moneyFormat) ===
-      defaultMoneyFormat &&
-      decodeHtml(
-        currencyFormats?.currencyFormats?.moneyWithCurrencyFormat,
-      ) === defaultMoneyWithCurrencyFormat,
+        defaultMoneyFormat &&
+        decodeHtml(
+          currencyFormats?.currencyFormats?.moneyWithCurrencyFormat,
+        ) === defaultMoneyWithCurrencyFormat,
     );
   }, [currencyFormats, defaultMoneyFormat, defaultMoneyWithCurrencyFormat]);
 
@@ -84,9 +84,8 @@ export default function SetupGuide({ data, handleUpdate }) {
     const isMatched =
       decodeHtml(currencyFormats?.currencyFormats?.moneyFormat) ===
         defaultMoneyFormat &&
-      decodeHtml(
-        currencyFormats?.currencyFormats?.moneyWithCurrencyFormat,
-      ) === defaultMoneyWithCurrencyFormat;
+      decodeHtml(currencyFormats?.currencyFormats?.moneyWithCurrencyFormat) ===
+        defaultMoneyWithCurrencyFormat;
 
     const notifyResult = () => {
       if (isMatched) {
@@ -97,12 +96,9 @@ export default function SetupGuide({ data, handleUpdate }) {
         });
       } else {
         setIsMoneyFormatUpdated(false);
-        shopify.toast.show(
-          "Please update your money format first",
-          {
-            duration: 3500
-          },
-        );
+        shopify.toast.show("Please update your money format first", {
+          duration: 3500,
+        });
       }
       setHasCheckedMoneyFormat(true);
     };
@@ -228,7 +224,7 @@ export default function SetupGuide({ data, handleUpdate }) {
               shopify.toast.show(
                 "Please enable the app embed in your theme editor first",
                 {
-                  duration: 4000
+                  duration: 4000,
                 },
               );
             }
@@ -246,7 +242,7 @@ export default function SetupGuide({ data, handleUpdate }) {
         shopify.toast.show(
           "Please enable the app embed in your theme editor first",
           {
-            duration: 4000
+            duration: 4000,
           },
         );
       }
@@ -331,10 +327,7 @@ export default function SetupGuide({ data, handleUpdate }) {
                         gridTemplateColumns="@container (inline-size > 490px) '1fr 1fr', 1fr"
                         gap="@container (inline-size > 490px) 'base large', small"
                       >
-                        <s-banner
-                          heading="Current money format"
-                          tone=""
-                        >
+                        <s-banner heading="Current money format" tone="">
                           <div
                             style={{
                               display: "grid",
@@ -410,6 +403,9 @@ export default function SetupGuide({ data, handleUpdate }) {
                   href="/app/currency"
                 >
                   Go to currency
+                </s-button>
+                <s-button variant="primary" icon="language-translate" href="/app/language">
+                  Go to language
                 </s-button>
               </s-stack>
               <s-button

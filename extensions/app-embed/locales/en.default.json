@@ -2,6 +2,27 @@
   "currencyConverter": {
     "currencySelector": {
       "title": "Select Currency"
+    },
+    "languageSelector": {
+      "title": "Select language"
+    },
+    "combined": {
+      "title": "Currency and language",
+      "currency": "Currency",
+      "language": "Language",
+      "search": "Search",
+      "search_currencies": "Search currencies",
+      "search_languages": "Search languages",
+      "apply": "Apply"
+    },
+    "modal": {
+      "title": "Choose your language and currency",
+      "title_with_country": "Where are you shopping from?",
+      "description": "Prices will be shown in the currency you pick. You can change this any time.",
+      "country": "Country/region",
+      "search_countries": "Search countries",
+      "no_results": "No matches",
+      "close": "Close"
     }
   }
 }
