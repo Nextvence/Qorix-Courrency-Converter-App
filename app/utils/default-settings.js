@@ -1,21 +1,6 @@
-export const defaultSettingsWidget = {
-  widgetType: "combined",
-  displayMode: "currency_code",
-  flagStyle: "2d_flag",
-  position: "bottom_left",
-  customSelector: "",
-  offsetFromEdge: { horizontal: 0, vertical: 0 },
-  themeCustomisation: {
-    backgroundColor: "#ffffff",
-    hoverBackground: "#e7e7e7",
-    textColor: "#303030",
-    borderColor: "#B8B8B8",
-    hoverColor: "#202020",
-    borderRadius: 8,
-    shadow: "none",
-  },
-  visibility: { enableOnDesktop: true, enableOnMobile: true },
-};
+import { LANGUAGE_FLAGS } from "./language-flags";
+
+export { defaultSettingsWidget } from "./widget-settings";
 
 export const defaultCurrencyGeneral = {
   activeCurrencies: ["usd", "eur", "bdt"],
@@ -36,4 +21,13 @@ export const defaultCurrencyDesign = {
     showCurrencyNameOnHover: true,
     showOriginalPriceOnHover: false,
   },
+};
+
+// activeLanguages starts empty: a language only counts as active once the app has
+// enabled it on Shopify, so the list never shows languages the storefront lacks.
+export const defaultLanguageGeneral = {
+  activeLanguages: [],
+  autoDetectLanguage: true,
+  fallbackLanguage: "",
+  flags: LANGUAGE_FLAGS,
 };

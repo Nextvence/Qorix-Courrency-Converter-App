@@ -1,13 +1,6 @@
-import {
-  useRouteLoaderData,
-  useNavigation,
-  useLoaderData,
-  useFetcher,
-  useActionData,
-} from "react-router";
+import { useRouteLoaderData, useLoaderData, useFetcher } from "react-router";
 import { Text } from "@shopify/polaris";
 import { useEffect, useState, useRef } from "react";
-import Loader from "../components/essentials/Loader";
 import TabButton from "../components/essentials/TabButton";
 import CustomSection from "../components/essentials/CustomSection";
 import StoreDefaults from "../components/pages/settings/general/StoreDefaults.jsx";
@@ -19,20 +12,45 @@ import { authenticate } from "../shopify.server";
 import {
   defaultCurrencyDesign,
   defaultCurrencyGeneral,
+  defaultLanguageGeneral,
   defaultSettingsWidget,
 } from "../utils/default-settings";
 import { defaultSettingsGeneral } from "../utils/store-default.server";
-import { ensureAppMetafields } from "../utils/metafields.server";
+import { normalizeWidgetSettings } from "../utils/widget-settings";
+import {
+  ensureAppMetafields,
+  getAppInstallationMetafields,
+  saveAppMetafieldValues,
+} from "../utils/metafields.server";
 import { getCurrencyFormats } from "../utils/currency.server";
+import {
+  getFallbackLanguageValue,
+  getLocaleOverview,
+  getPublishedLanguageOptions,
+} from "../utils/shop-locales.server";
+import exchangeFrequency from "../assets/data/exchange_frequency.json";
+
 export const loader = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
 
-  const currencyFormats = await getCurrencyFormats(admin);
-
-  const { currentAppInstallationId, metafieldMap } = await ensureAppMetafields(
-    admin,
-    ["settings_general", "settings_widget"],
+  const [currencyFormats, { metafieldMap }, localeOverview] = await Promise.all(
+    [
+      getCurrencyFormats(admin),
+      ensureAppMetafields(admin, [
+        "settings_general",
+        "settings_widget",
+        "language_general",
+        "currency_design",
+      ]),
+      getLocaleOverview(admin).catch((error) => {
+        console.warn("Could not load published languages:", error.message);
+        return null;
+      }),
+    ],
   );
+  const languageOptions = localeOverview
+    ? getPublishedLanguageOptions(localeOverview.shopLocales)
+    : [];
   const response = await admin.graphql(
     `#graphql
         query ShopAndAppMetafields {
@@ -42,7 +60,6 @@ export const loader = async ({ request }) => {
                 primaryDomain {
                     host
                 }
-                url
             }
         }`,
   );
@@ -51,116 +68,142 @@ export const loader = async ({ request }) => {
 
   return {
     shop,
-    currentAppInstallationId,
+    languageOptions,
+    previewLocale: localeOverview?.primaryLocale ?? null,
+    designBehavior: metafieldMap.currency_design?.behavior,
+    fallbackLanguage: getFallbackLanguageValue(
+      languageOptions,
+      metafieldMap.language_general?.fallbackLanguage,
+    ),
     settingsGeneral:
       metafieldMap.settings_general || (await defaultSettingsGeneral(admin)),
-    settingsWidget: metafieldMap.settings_widget || defaultSettingsWidget,
+    settingsWidget: normalizeWidgetSettings(metafieldMap.settings_widget),
     exchangeMeta: metafieldMap.exchange_meta || null,
     currencyFormats,
   };
 };
 
+const behaviorBooleans = [
+  "enableCurrency",
+  "enableLanguage",
+  "enableVisitorPreference",
+  "enableWidgetOnAllPages",
+];
+
+function parseSettingsObject(value) {
+  const parsed = JSON.parse(value);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new Error("Invalid settings.");
+  return parsed;
+}
+
 export const action = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
   const formData = await request.formData();
+  const actionType = formData.get("actionType") || "save";
 
-  const currentAppInstallationId = formData.get("currentAppInstallationId");
-  const generalSettings = formData.get("generalSettings");
-  const widgetSettings = formData.get("widgetSettings");
-  const actionType = formData.get("actionType");
-  const metafields = [];
+  try {
+    const installation = await getAppInstallationMetafields(admin);
+    const { metafieldMap } = installation;
+    const values = {};
 
-  const defaultGeneralSettings = await defaultSettingsGeneral(admin);
-  if (actionType === "reset_all_settings" && currentAppInstallationId) {
-    metafields.push(
+    if (actionType === "reset_all_settings") {
+      Object.assign(values, {
+        settings_general: await defaultSettingsGeneral(admin),
+        settings_widget: defaultSettingsWidget,
+        currency_general: defaultCurrencyGeneral,
+        currency_design: defaultCurrencyDesign,
+        language_general: defaultLanguageGeneral,
+      });
+    } else if (actionType === "clear_visitor_preferences") {
+      const savedGeneral =
+        metafieldMap.settings_general || (await defaultSettingsGeneral(admin));
+      values.settings_general = {
+        ...savedGeneral,
+        appBehavior: {
+          ...savedGeneral.appBehavior,
+          visitorPreferenceVersion:
+            (Number(savedGeneral.appBehavior?.visitorPreferenceVersion) || 1) +
+            1,
+        },
+      };
+    } else if (actionType === "save") {
+      if (formData.has("appBehavior")) {
+        const savedGeneral =
+          metafieldMap.settings_general ||
+          (await defaultSettingsGeneral(admin));
+        const submitted = parseSettingsObject(formData.get("appBehavior"));
+        const behavior = { ...savedGeneral.appBehavior };
+        for (const key of behaviorBooleans) {
+          if (!(key in submitted)) continue;
+          if (typeof submitted[key] !== "boolean")
+            throw new Error("Invalid feature setting.");
+          behavior[key] = submitted[key];
+        }
+        if ("exchangeRateFrequency" in submitted) {
+          if (
+            !exchangeFrequency.some(
+              ({ value }) => value === submitted.exchangeRateFrequency,
+            )
+          ) {
+            throw new Error("Invalid exchange rate frequency.");
+          }
+          behavior.exchangeRateFrequency = submitted.exchangeRateFrequency;
+        }
+        values.settings_general = { ...savedGeneral, appBehavior: behavior };
+      }
+      if (formData.has("widgetSettings"))
+        values.settings_widget = normalizeWidgetSettings(
+          parseSettingsObject(formData.get("widgetSettings")),
+        );
+      if (formData.has("fallbackLanguage")) {
+        const fallbackLanguage = formData.get("fallbackLanguage");
+        const { shopLocales } = await getLocaleOverview(admin);
+        if (
+          !getPublishedLanguageOptions(shopLocales).some(
+            ({ value }) => value === fallbackLanguage,
+          )
+        ) {
+          throw new Error("Choose a language published on your store.");
+        }
+        values.language_general = {
+          ...(metafieldMap.language_general || defaultLanguageGeneral),
+          fallbackLanguage,
+        };
+      }
+    } else {
+      return Response.json(
+        { actionType, success: false, error: "Unknown settings action." },
+        { status: 400 },
+      );
+    }
+
+    await saveAppMetafieldValues(admin, installation, values);
+    return { actionType, success: true };
+  } catch (error) {
+    console.error("Settings save failed:", error);
+    return Response.json(
       {
-        ownerId: currentAppInstallationId,
-        namespace: "currency_converter",
-        key: "settings_general",
-        type: "json",
-        value: JSON.stringify(defaultGeneralSettings),
+        actionType,
+        success: false,
+        error: error.message || "Settings could not be saved.",
       },
-      {
-        ownerId: currentAppInstallationId,
-        namespace: "currency_converter",
-        key: "settings_widget",
-        type: "json",
-        value: JSON.stringify(defaultSettingsWidget),
-      },
-      {
-        ownerId: currentAppInstallationId,
-        namespace: "currency_converter",
-        key: "currency_general",
-        type: "json",
-        value: JSON.stringify(defaultCurrencyGeneral),
-      },
-      {
-        ownerId: currentAppInstallationId,
-        namespace: "currency_converter",
-        key: "currency_design",
-        type: "json",
-        value: JSON.stringify(defaultCurrencyDesign),
-      },
+      { status: 400 },
     );
   }
-
-  if (generalSettings && currentAppInstallationId) {
-    metafields.push({
-      ownerId: currentAppInstallationId,
-      namespace: "currency_converter",
-      key: "settings_general",
-      type: "json",
-      value: generalSettings,
-    });
-  }
-  if (widgetSettings && currentAppInstallationId) {
-    metafields.push({
-      ownerId: currentAppInstallationId,
-      namespace: "currency_converter",
-      key: "settings_widget",
-      type: "json",
-      value: widgetSettings,
-    });
-  }
-
-  if (metafields.length === 0) return null;
-
-  const response = await admin.graphql(
-    `#graphql
-        mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) {
-            metafieldsSet(metafields: $metafields) {
-                userErrors {
-                    field
-                    message
-                }
-            }
-        }`,
-    { variables: { metafields } },
-  );
-
-  if (actionType === "reset_all_settings") {
-    return {
-      actionType: "reset_all_settings",
-      settingsGeneral: defaultGeneralSettings,
-      settingsWidget: defaultSettingsWidget,
-    };
-  }
-
-  return {
-    actionType: "save",
-    success: true,
-  };
 };
 
 export default function Settings() {
-  const { appName, billing } = useRouteLoaderData("routes/app");
+  const { appName } = useRouteLoaderData("routes/app");
   const loaderData = useLoaderData();
-  const actionData = useActionData();
   const {
     shop,
-    currentAppInstallationId,
     settingsGeneral,
     settingsWidget,
+    languageOptions,
+    previewLocale,
+    designBehavior,
+    fallbackLanguage: savedFallbackLanguage,
     exchangeMeta,
     currencyFormats,
   } = loaderData;
@@ -173,67 +216,87 @@ export default function Settings() {
 
   const [generalSettings, setGeneralSettings] = useState(settingsGeneral);
   const [widgetSettings, setWidgetSettings] = useState(settingsWidget);
+  const [fallbackLanguage, setFallbackLanguage] = useState(
+    savedFallbackLanguage,
+  );
+  const lastResponse = useRef();
+  const isSaving = fetcher.state !== "idle";
 
   const handleSave = () => {
-    fetcher.submit(
-      {
-        generalSettings: JSON.stringify(generalSettings),
-        widgetSettings: JSON.stringify(widgetSettings),
-        currentAppInstallationId,
-      },
-      { method: "post" },
-    );
-    shopify.saveBar.hide("save-bar");
-    shopify.toast.show("Settings saved", { duration: 2000 });
+    const values = { actionType: "save" };
+    const behaviorChanges = {};
+    for (const key of [...behaviorBooleans, "exchangeRateFrequency"]) {
+      if (
+        generalSettings.appBehavior?.[key] !==
+        settingsGeneral.appBehavior?.[key]
+      ) {
+        behaviorChanges[key] = generalSettings.appBehavior[key];
+      }
+    }
+    if (Object.keys(behaviorChanges).length)
+      values.appBehavior = JSON.stringify(behaviorChanges);
+    if (JSON.stringify(widgetSettings) !== JSON.stringify(settingsWidget))
+      values.widgetSettings = JSON.stringify(widgetSettings);
+    if (fallbackLanguage !== savedFallbackLanguage)
+      values.fallbackLanguage = fallbackLanguage;
+    fetcher.submit(values, { method: "post" });
   };
 
   const handleClearVisitorPreferences = () => {
-    const updatedGeneralSettings = {
-      ...generalSettings,
-      appBehavior: {
-        ...generalSettings.appBehavior,
-        visitorPreferenceVersion:
-          (generalSettings.appBehavior?.visitorPreferenceVersion || 1) + 1,
-      },
-    };
-
-    setGeneralSettings(updatedGeneralSettings);
     fetcher.submit(
-      {
-        actionType: "clear_visitor_preferences",
-        generalSettings: JSON.stringify(updatedGeneralSettings),
-        currentAppInstallationId,
-      },
+      { actionType: "clear_visitor_preferences" },
       { method: "post" },
     );
-    shopify.saveBar.hide("save-bar");
-    shopify.toast.show("Visitor preferences cleared", { duration: 2000 });
   };
 
   const handleResetAllSettings = () => {
-    fetcher.submit(
-      {
-        actionType: "reset_all_settings",
-        currentAppInstallationId,
-      },
-      { method: "post" },
-    );
-    shopify.saveBar.hide("save-bar");
-    shopify.toast.show("All settings reset to default", { duration: 2000 });
+    fetcher.submit({ actionType: "reset_all_settings" }, { method: "post" });
   };
 
   useEffect(() => {
-    if (fetcher.data?.actionType === "reset_all_settings") {
-      setGeneralSettings(fetcher.data.settingsGeneral);
-      setWidgetSettings(fetcher.data.settingsWidget);
+    const result = fetcher.data;
+    if (fetcher.state !== "idle" || !result || result === lastResponse.current)
+      return;
+    lastResponse.current = result;
+    if (!result.success) {
+      shopify.toast.show(result.error || "Settings could not be saved.", {
+        isError: true,
+      });
+      return;
     }
-  }, [fetcher.data]);
+    if (result.actionType === "clear_visitor_preferences") {
+      shopify.toast.show("Visitor preferences cleared", { duration: 2000 });
+      return;
+    }
+    setGeneralSettings(settingsGeneral);
+    setWidgetSettings(settingsWidget);
+    setFallbackLanguage(savedFallbackLanguage);
+    shopify.saveBar.hide("save-bar");
+    shopify.toast.show(
+      result.actionType === "reset_all_settings"
+        ? "All settings reset to default"
+        : "Settings saved",
+      { duration: 2000 },
+    );
+  }, [
+    fetcher.data,
+    fetcher.state,
+    savedFallbackLanguage,
+    settingsGeneral,
+    settingsWidget,
+    shopify,
+  ]);
 
   const handleDiscard = () => {
     setGeneralSettings(settingsGeneral);
     setWidgetSettings(settingsWidget);
+    setFallbackLanguage(savedFallbackLanguage);
     shopify.saveBar.hide("save-bar");
     shopify.toast.show("Changes discarded", { duration: 2000 });
+  };
+  const handleFallbackLanguageChange = (language) => {
+    setFallbackLanguage(language);
+    showSaveBar();
   };
   const handleChange = (event) => {
     if (event.target === "general") {
@@ -261,10 +324,17 @@ export default function Settings() {
   return (
     <s-page heading={`${appName}`}>
       <SaveBar id="save-bar">
-        <button variant="primary" onClick={handleSave}>
+        <button
+          variant="primary"
+          disabled={isSaving}
+          loading={isSaving ? "" : undefined}
+          onClick={handleSave}
+        >
           Save
         </button>
-        <button onClick={handleDiscard}>Discard</button>
+        <button disabled={isSaving} onClick={handleDiscard}>
+          Discard
+        </button>
       </SaveBar>
       <s-stack
         direction="inline"
@@ -312,8 +382,8 @@ export default function Settings() {
         {activeTab === "general" && (
           <CustomSection padding="none">
             <StoreDefaults
-              data={{ generalSettings, storeDefaultCurrency }}
-              handleChange={handleChange}
+              data={{ storeDefaultCurrency, languageOptions, fallbackLanguage }}
+              onFallbackLanguageChange={handleFallbackLanguageChange}
             />
             <s-stack paddingInlineEnd="large">
               <s-divider />
@@ -346,7 +416,14 @@ export default function Settings() {
         {activeTab === "widget" && (
           <CustomSection>
             <WidgetPreview
-              data={{ generalSettings, widgetSettings }}
+              data={{
+                generalSettings,
+                widgetSettings,
+                designBehavior,
+                previewLocale,
+                storeDefaultCurrency,
+                hasPublishedLanguages: languageOptions.length > 1,
+              }}
               handleChange={handleChange}
             />
           </CustomSection>
@@ -380,13 +457,15 @@ export default function Settings() {
                       <b>Reset all settings</b>
                     </s-heading>
                     <s-paragraph color="subdued">
-                      Restores all currency, and widget settings to their
-                      defaults. Your active currency selections will be cleared.
+                      Restores all currency, language, and widget settings to
+                      their defaults. Your active language and currency
+                      selections will be cleared.
                     </s-paragraph>
                   </s-stack>
                   <s-button
                     variant="primary"
                     tone="critical"
+                    disabled={isSaving}
                     onClick={handleResetAllSettings}
                   >
                     Reset settings
@@ -407,13 +486,14 @@ export default function Settings() {
                       <b>Clear visitor preference cookies</b>
                     </s-heading>
                     <s-paragraph color="subdued">
-                      Removes all saved currency preferences from visitor browsers
-                      on next page load.
+                      Removes all saved currency and language preferences from
+                      visitor browsers on next page load.
                     </s-paragraph>
                   </s-stack>
                   <s-button
                     variant="primary"
                     tone="critical"
+                    disabled={isSaving}
                     onClick={handleClearVisitorPreferences}
                   >
                     Clear cookies

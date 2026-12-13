@@ -677,6 +677,12 @@
         "symbol": "د.إ",
         "code": "AED"
     },
+    "gbp": {
+        "country": "United Kingdom",
+        "name": "British Pound",
+        "symbol": "£",
+        "code": "GBP"
+    },
     "usd": {
         "country": "United States",
         "name": "US Dollar",

@@ -1,4 +1,5 @@
 import displayModeOptions from "../../../../../assets/data/display_mode_options.json";
+import useNativeChange from "../../../../essentials/useNativeChange";
 
 export default function DisplayMode({ data, handleChange }) {
   const displayMode = data?.widgetSettings?.displayMode || "currency_code";
@@ -7,9 +8,10 @@ export default function DisplayMode({ data, handleChange }) {
     handleChange({
       target: "widget",
       subTarget: "displayMode",
-      value: e.target.value,
+      value: e.currentTarget.value,
     });
   };
+  const field = useNativeChange(handleDisplayModeChange);
 
   return (
     <div style={{ display: "grid", gap: "12px" }}>
@@ -19,12 +21,12 @@ export default function DisplayMode({ data, handleChange }) {
           Select whether to show currency code or full currency name.
         </s-paragraph>
       </div>
-      <s-select value={displayMode} onChange={handleDisplayModeChange}>
+      <s-select ref={field} value={displayMode}>
         {displayModeOptions?.map((option) => (
           <s-option
             key={option.value}
             value={option.value}
-            selected={displayMode === option.value}
+            selected={displayMode === option.value || undefined}
           >
             {option.label}
           </s-option>

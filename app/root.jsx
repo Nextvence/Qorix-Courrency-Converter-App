@@ -8,6 +8,7 @@ import {
   useNavigation,
 } from "react-router";
 import SupportBox from "./components/essentials/SupportBox";
+import Loader from "./components/essentials/Loader";
 
 export const loader = async () => {
   return {
@@ -52,6 +53,7 @@ export default function App() {
       </head>
       <body className={isNavigating ? "is-navigating" : undefined}>
         <Outlet />
+        {isNavigating && <Loader text="Loading..." />}
         <ScrollRestoration />
         <Scripts />
         {!isNavigating && <SupportBox isNavigating={isNavigating} />}

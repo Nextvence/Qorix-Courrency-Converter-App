@@ -4,11 +4,28 @@
     color: unset !important;
     color: var(--w-text-color) !important;
 }
+[data-currency-converter-root] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
 [data-currency-converter-root].floating-widget {
     position: fixed;
     z-index: 1000;
     max-width: fit-content;
     max-height: fit-content;
+}
+[data-currency-converter-root].inject-widget {
+    position: relative;
+    width: fit-content;
+    left: var(--horizontal);
+    top: var(--vertical);
+}
+[data-currency-converter-root].inject-widget:is(.top_right, .middle_right, .bottom_right) {
+    left: calc(-1 * var(--horizontal));
+}
+[data-currency-converter-root].inject-widget:is(.bottom_left, .bottom_center, .bottom_right) {
+    top: calc(-1 * var(--vertical));
 }
 [data-currency-converter-root] * img {
     aspect-ratio: unset !important;
@@ -101,11 +118,11 @@
 }
 /* positioning for floating widget end */
 
-[data-currency-converter-widget] {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) {
     position: relative;
     width: fit-content;
 }
-[data-currency-converter-widget] .currency-widget__button {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button {
     display: flex;
     align-items: center;
     padding: 3px 7px;
@@ -118,41 +135,39 @@
     border-radius: var(--w-border-radius) !important;
     box-shadow: var(--w-shadow, none) !important;
     justify-content: space-between;
+    font: inherit;
+    text-align: start;
     min-width: 130px;
     transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
-[data-currency-converter-widget] .currency-widget__button:hover,
-[data-currency-converter-widget] .currency-widget__button.active {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button:hover,
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button.active {
     background-color: var(--w-bg-hover) !important;
 }
-[data-currency-converter-widget] .currency-widget__button:hover *,
-[data-currency-converter-widget] .currency-widget__button.active * {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button:hover *,
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button.active * {
     color: var(--w-hover-color) !important;
 }
-[data-currency-converter-widget] .currency-widget__button:hover svg path,
-[data-currency-converter-widget] .currency-widget__button.active svg path {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button:hover svg path,
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button.active svg path {
     stroke: var(--w-hover-color) !important;
 }
-[data-currency-converter-widget] .currency-widget__button .currency-widget__button-content {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button .currency-widget__button-content {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: nowrap;
 }
-[data-currency-converter-widget] .currency-widget__button > span {
-    line-height: 1;
-    margin-right: 10px;
-}
-[data-currency-converter-widget] .currency-widget__button > svg {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button > svg {
     transition: 0.1s ease-in-out;
 }
-[data-currency-converter-widget] .currency-widget__button > svg path {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button > svg path {
     stroke: var(--w-text-color) !important;
 }
-[data-currency-converter-widget] .currency-widget__button.active svg {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__button.active svg {
     transform: rotate(180deg);
 }
-[data-currency-converter-widget] .currency-widget__dropdown{
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown{
     position: absolute;
     background-color: var(--w-bg) !important;
     box-shadow: 0 2px 8px rgba(0,0,0,0.15);
@@ -165,11 +180,11 @@
     display: flex;
     max-width: fit-content;
 }
-[data-currency-converter-widget] .currency-widget__dropdown.active {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown.active {
     opacity: 1;
     transform: scaleY(1);
 }
-[data-currency-converter-widget] .currency-widget__dropdown ul {
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul {
     list-style: none;
     display: flex;
     flex-direction: column;
@@ -182,7 +197,7 @@
     max-height: 200px;
     overflow-y: auto;
 }
-[data-currency-converter-widget] .currency-widget__dropdown ul li{
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li{
     display: flex;
     justify-content: flex-start;
     align-items: center;
@@ -197,19 +212,597 @@
     background-color: var(--w-bg) !important;
     color: var(--w-text-color) !important;
 }
-[data-currency-converter-widget] .currency-widget__dropdown ul li,
-[data-currency-converter-widget] .currency-widget__dropdown ul li span{
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li,
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li span{
     white-space: nowrap;
 }
-[data-currency-converter-widget] .currency-widget__dropdown ul li:hover,
-[data-currency-converter-widget] .currency-widget__dropdown ul li.active{
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li:hover,
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li.active{
     background-color: var(--w-bg-hover) !important;
     color: var(--w-hover-color) !important;
 }
 
-[data-currency-converter-widget] .currency-widget__dropdown ul li:hover span,
-[data-currency-converter-widget] .currency-widget__dropdown ul li:hover *,
-[data-currency-converter-widget] .currency-widget__dropdown ul li.active span,
-[data-currency-converter-widget] .currency-widget__dropdown ul li.active *{
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li:hover span,
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li:hover *,
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li.active span,
+:is([data-currency-converter-widget], [data-language-switcher-widget]) .currency-widget__dropdown ul li.active *{
     color: var(--w-hover-color) !important;
+}
+
+[data-qorix-combined],
+[data-qorix-combined] [data-combined-field] {
+    position: relative;
+}
+
+[data-currency-converter-root] [data-qorix-combined] [hidden] {
+    display: none !important;
+}
+
+[data-currency-converter-root] [data-qorix-combined] button {
+    appearance: none;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+[data-currency-converter-root] .qorix-combined-trigger {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    gap: 10px;
+    max-width: calc(100vw - 16px);
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--w-border-color, #ddd);
+    border-radius: calc(var(--w-border-radius, 8px) * 3.25);
+    background: var(--w-bg, #fff) !important;
+    box-shadow: var(--w-shadow, none);
+    font-size: 14px;
+    line-height: 1.3;
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+    transform: scale(var(--w-size-scale, 1));
+}
+
+[data-currency-converter-root] .qorix-combined-trigger:is(:hover, [aria-expanded="true"]) {
+    background: var(--w-bg-hover, #eee) !important;
+}
+
+[data-currency-converter-root] .qorix-combined-trigger:is(:hover, [aria-expanded="true"]) :is(span, svg, path) {
+    color: var(--w-hover-color, currentColor) !important;
+}
+
+.qorix-combined-trigger svg {
+    flex: none;
+    transition: transform .18s ease;
+}
+
+.qorix-combined-trigger[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.qorix-combined-summary {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 5px;
+    padding-block: 2px;
+    padding-inline-end: 10px;
+    border-inline-end: 1px solid var(--w-border-color, #ccc);
+}
+
+[data-combined-currency],
+.qorix-combined-summary > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-currency-converter-root] [data-qorix-combined] img {
+    width: 16px !important;
+    height: 11px !important;
+    flex: none;
+    object-fit: cover;
+}
+
+[data-currency-converter-root] .qorix-combined-panel {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    gap: 10px;
+    top: calc(100% + 6px);
+    left: 0;
+    box-sizing: border-box;
+    width: min(186px, calc(100vw - 16px));
+    padding: 12px;
+    border: 1px solid var(--w-border-color, #ccc);
+    border-radius: var(--w-border-radius, 8px);
+    background: var(--w-bg, #fff) !important;
+    box-shadow: var(--w-shadow, none);
+    text-align: start;
+}
+
+.qorix-combined-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+[data-currency-converter-root] [data-qorix-combined] [data-combined-field] {
+    width: 100%;
+}
+
+[data-qorix-combined] [data-combined-field] .currency-widget__button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 28px;
+    padding: 4px 8px;
+    border: 1px solid var(--w-border-color, #ccc) !important;
+    border-radius: 6px !important;
+    background: var(--w-bg, #fff) !important;
+    box-shadow: none !important;
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+[data-qorix-combined] [data-combined-field] .currency-widget__button:hover {
+    background: var(--w-bg-hover, #eee) !important;
+}
+
+[data-qorix-combined] :is(.currency-widget__button, .qorix-combined-option):hover span {
+    color: var(--w-hover-color, currentColor) !important;
+}
+
+[data-qorix-combined] button:focus-visible,
+[data-qorix-combined] input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+[data-qorix-combined] .currency-widget__button-content {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 5px;
+}
+
+[data-qorix-combined] .currency-widget__button-content span,
+.qorix-combined-option span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-qorix-combined] .currency-widget__button > svg {
+    flex: none;
+    width: 12px;
+    height: 12px;
+}
+
+[data-currency-converter-root] [data-qorix-combined] [data-combined-field] .currency-widget__dropdown {
+    position: absolute;
+    inset: calc(100% + 4px) 0 auto;
+    z-index: 3;
+    display: block;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    box-sizing: border-box;
+    opacity: 1;
+    transform: none;
+    border: 1px solid var(--w-border-color, #ccc);
+    border-radius: 5px;
+    background: var(--w-bg, #fff) !important;
+    box-shadow: 0 4px 12px #0002 !important;
+}
+
+[data-currency-converter-root] [data-qorix-combined] .qorix-combined-search {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 30px;
+    padding: 5px 8px;
+    border: 0;
+    border-bottom: 1px solid var(--w-border-color, #ccc);
+    font: inherit;
+    font-size: 12px;
+}
+
+[data-qorix-combined] [data-combined-field] .currency-widget__dropdown ul {
+    display: block;
+    max-height: 155px;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none;
+    overflow-y: auto;
+}
+
+[data-currency-converter-root] [data-qorix-combined] .currency-widget__dropdown li {
+    display: block;
+    padding: 0;
+    min-width: 0;
+}
+
+[data-currency-converter-root] [data-qorix-combined] .qorix-combined-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 7px;
+    border: 0;
+    font-size: 12px;
+}
+
+[data-currency-converter-root] [data-qorix-combined] .qorix-combined-option:hover,
+[data-currency-converter-root] [data-qorix-combined] .qorix-combined-option[aria-pressed="true"] {
+    background: var(--w-bg-hover, #eee) !important;
+}
+
+[data-currency-converter-root] [data-qorix-combined] .qorix-combined-apply {
+    justify-self: end;
+    padding: 4px 10px;
+    border: 1px solid var(--w-border-color, #ccc);
+    border-radius: 6px;
+    background: var(--w-bg, #fff) !important;
+    font-size: 12px;
+}
+
+[data-currency-converter-root] [data-qorix-combined] .qorix-combined-apply:hover {
+    background: var(--w-bg-hover, #eee) !important;
+    color: var(--w-hover-color, currentColor) !important;
+}
+
+[data-qorix-combined] :is(.qorix-combined-panel, [data-combined-field] .currency-widget__dropdown) {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity .18s ease, translate .18s ease, display .18s allow-discrete;
+}
+
+[data-qorix-combined] :is(.qorix-combined-panel, .currency-widget__dropdown)[hidden] {
+    opacity: 0;
+    translate: 0 -4px;
+    pointer-events: none;
+}
+
+@starting-style {
+    [data-qorix-combined] :is(.qorix-combined-panel, .currency-widget__dropdown):not([hidden]) {
+        opacity: 0;
+        translate: 0 -4px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-currency-converter-root] :is(.qorix-combined-trigger, .qorix-combined-trigger svg, .qorix-combined-panel, .currency-widget__button, .currency-widget__button svg, .currency-widget__dropdown) {
+        transition: none !important;
+    }
+}
+
+[data-currency-converter-root][data-qorix-dark-mode],
+[data-qorix-welcome-modal][data-qorix-dark-mode] {
+    --w-dark-bg: #181818;
+    --w-dark-border-color: #3a3a3a;
+    --w-dark-text-color: #f5f5f5;
+    --w-dark-hover-color: #ffffff;
+    --w-dark-bg-hover: #252525;
+}
+
+:is([data-theme="dark"], [data-color-scheme="dark"], html.dark, body.dark) :is([data-currency-converter-root], [data-qorix-welcome-modal])[data-qorix-dark-mode] {
+    --w-bg: var(--w-dark-bg) !important;
+    --w-border-color: var(--w-dark-border-color) !important;
+    --w-text-color: var(--w-dark-text-color) !important;
+    --w-hover-color: var(--w-dark-hover-color) !important;
+    --w-bg-hover: var(--w-dark-bg-hover) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"], [data-color-scheme="light"]) body:not([data-theme="light"], [data-color-scheme="light"]) :is([data-currency-converter-root], [data-qorix-welcome-modal])[data-qorix-dark-mode] {
+        --w-bg: var(--w-dark-bg) !important;
+        --w-border-color: var(--w-dark-border-color) !important;
+        --w-text-color: var(--w-dark-text-color) !important;
+        --w-hover-color: var(--w-dark-hover-color) !important;
+        --w-bg-hover: var(--w-dark-bg-hover) !important;
+    }
+}
+
+/* First-load language and currency modal. Uses the same --w-* variables as the widget. */
+.qorix-welcome-modal {
+    box-sizing: border-box;
+    width: min(400px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--w-border-color, #b8b8b8);
+    border-radius: var(--w-border-radius, 8px);
+    background: var(--w-bg, #fff) !important;
+    color: var(--w-text-color, #303030);
+    box-shadow: var(--w-shadow, 0 2px 8px rgba(0, 0, 0, .15));
+    font-family: inherit;
+    opacity: 1;
+    scale: 1;
+    transition: opacity .18s ease, scale .18s ease, overlay .18s allow-discrete, display .18s allow-discrete;
+}
+
+.qorix-welcome-modal:not([open]) {
+    opacity: 0;
+    scale: .97;
+}
+
+.qorix-welcome-modal::backdrop {
+    background: rgba(0, 0, 0, .45);
+}
+
+@starting-style {
+    .qorix-welcome-modal[open] {
+        opacity: 0;
+        scale: .97;
+    }
+}
+
+.qorix-welcome-modal__body {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    padding: 24px;
+}
+
+.qorix-welcome-modal__body form {
+    margin: 0;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__close {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 12px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent !important;
+    color: inherit;
+    cursor: pointer;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__close:hover {
+    background: var(--w-bg-hover, #eee) !important;
+    color: var(--w-hover-color, currentColor);
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__title {
+    margin: 0;
+    padding-inline-end: 32px;
+    color: inherit;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__text {
+    margin: 0;
+    color: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    opacity: .8;
+}
+
+.qorix-welcome-modal [hidden] {
+    display: none !important;
+}
+
+.qorix-welcome-modal__field {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    color: inherit;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__label {
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__trigger {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 36px 0 12px;
+    border: 1px solid var(--w-border-color, #b8b8b8);
+    border-radius: min(var(--w-border-radius, 8px), 22px);
+    background: var(--w-bg, #fff) !important;
+    color: var(--w-text-color, #303030);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    text-align: start;
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: pointer;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__trigger::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 14px;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    translate: 0 -70%;
+    rotate: 45deg;
+    pointer-events: none;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__trigger[aria-expanded="true"]::after {
+    translate: 0 -20%;
+    rotate: 225deg;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__trigger:hover {
+    background: var(--w-bg-hover, #eee) !important;
+    color: var(--w-hover-color, currentColor);
+}
+
+.qorix-welcome-modal :is(.qorix-welcome-modal__choice, .qorix-welcome-modal__options li) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.qorix-welcome-modal :is(.qorix-welcome-modal__choice, .qorix-welcome-modal__options li) img {
+    flex: none;
+    width: 24px;
+    height: 16px;
+    margin: 0;
+    border-radius: 2px;
+    object-fit: cover;
+}
+
+.qorix-welcome-modal :is(.qorix-welcome-modal__choice, .qorix-welcome-modal__options li) span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__panel {
+    overflow: hidden;
+    border: 1px solid var(--w-border-color, #b8b8b8);
+    border-radius: min(var(--w-border-radius, 8px), 16px);
+    background: var(--w-bg, #fff) !important;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__search {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 1px solid var(--w-border-color, #b8b8b8);
+    border-radius: 0;
+    outline: none;
+    background: transparent !important;
+    box-shadow: none;
+    color: var(--w-text-color, #303030);
+    font: inherit;
+    /* 16px keeps iOS Safari from zooming in when the field gets focus. */
+    font-size: 16px;
+    font-weight: 400;
+    appearance: none;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__search::placeholder {
+    color: currentColor;
+    opacity: .55;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__options {
+    max-height: min(240px, 40dvh);
+    margin: 0 !important;
+    padding: 4px !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none !important;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__options li {
+    margin: 0;
+    padding: 9px 10px;
+    border-radius: min(var(--w-border-radius, 8px), 8px);
+    color: var(--w-text-color, #303030);
+    font-size: 15px;
+    line-height: 1.3;
+    cursor: pointer;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__options li::before {
+    content: none;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__options li:is(:hover, .is-active) {
+    background: var(--w-bg-hover, #eee);
+    color: var(--w-hover-color, currentColor);
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__options li[aria-selected="true"] {
+    font-weight: 600;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__options li[aria-selected="true"]::after {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 10px;
+    margin-inline-start: auto;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    translate: 0 -2px;
+    rotate: 45deg;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__empty {
+    margin: 0;
+    padding: 14px 12px;
+    color: inherit;
+    font-size: 14px;
+    opacity: .7;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__apply {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    margin: 4px 0 0;
+    padding: 0 16px;
+    border: 1px solid var(--w-text-color, #303030);
+    border-radius: min(var(--w-border-radius, 8px), 22px);
+    background: var(--w-text-color, #303030) !important;
+    color: var(--w-bg, #fff);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__apply:hover {
+    border-color: var(--w-border-color, #b8b8b8);
+    background: var(--w-bg-hover, #eee) !important;
+    color: var(--w-hover-color, currentColor);
+}
+
+.qorix-welcome-modal button:focus-visible {
+    outline: 2px solid var(--w-text-color, #303030);
+    outline-offset: 2px;
+}
+
+.qorix-welcome-modal .qorix-welcome-modal__panel:focus-within {
+    border-color: var(--w-text-color, #303030);
+    box-shadow: 0 0 0 1px var(--w-text-color, #303030);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qorix-welcome-modal {
+        transition: none;
+    }
 }

@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useState, useEffect } from "react";
+import useNativeChange from "../../../../essentials/useNativeChange";
 
 export default function CustomColor({
     label = "",
@@ -13,9 +14,12 @@ export default function CustomColor({
     }, [defaultValue]);
 
     const handleColorChange = (e) => {
-        setColor(e.target.value);
-        onChange(e.target.value);
+        const value = e.currentTarget.value;
+        setColor(value);
+        onChange(value);
     }
+    const picker = useNativeChange(handleColorChange);
+    const text = useNativeChange(handleColorChange);
     const id = label !== "" ? label.trim().toLowerCase().replace(/\s+/g, "-") : `custom-color-${Math.random().toString(36).substring(2, 9)}`;
     return (
         <div style={{ display: "grid", gap: "8px" }}>
@@ -28,10 +32,10 @@ export default function CustomColor({
                 </s-clickable>
                 <s-popover id={id}>
                     <s-box padding="small">
-                        <s-color-picker value={color} defaultValue={color} onInput={handleColorChange} onChange={handleColorChange} />
+                        <s-color-picker ref={picker} value={color} onInput={handleColorChange} />
                     </s-box>
                 </s-popover>
-                <s-text-field value={color} defaultValue={color} onInput={handleColorChange} onChange={handleColorChange} />
+                <s-text-field ref={text} value={color} onInput={handleColorChange} />
             </s-grid>
         </div>
     )

@@ -65,14 +65,20 @@ async function getThemeSettings(admin, themeId) {
 /**
  * Find your app embed block
  */
-function findEmbedBlock(settings, appHandle) {
+// Block type format: shopify://apps/<app-handle>/blocks/<block-handle>/<extension-uid>
+// The app handle and extension uid differ per app registration (client_id), and a theme
+// can keep stale, disabled entries from earlier registrations next to the current one.
+// So match on the block handle only, and treat the embed as enabled if any entry is on.
+function findEmbedBlock(settings, blockHandle) {
   const blocks = settings?.current?.blocks || {};
-  const embedBlock = Object.values(blocks).find(
+  const embedBlocks = Object.values(blocks).filter(
     (block) =>
-      block.type.includes(`shopify://apps/qorix-currency-converter/blocks/${appHandle}`)
+      typeof block?.type === "string" &&
+      block.type.startsWith("shopify://apps/") &&
+      block.type.includes(`/blocks/${blockHandle}/`)
   );
-  if (!embedBlock) return null;
-  return embedBlock.disabled ? "DISABLED" : "ENABLED";
+  if (embedBlocks.length === 0) return null;
+  return embedBlocks.some((block) => !block.disabled) ? "ENABLED" : "DISABLED";
 }
 
 /**

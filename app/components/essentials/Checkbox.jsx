@@ -1,5 +1,5 @@
-import * as Flags from "country-flag-icons/react/3x2";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import LanguageFlag from "./LanguageFlag";
 
 export default function Checkbox({
     label,
@@ -8,11 +8,16 @@ export default function Checkbox({
     flag,
 }) {
     const [isChecked, setIsChecked] = useState(checked);
+
+    useEffect(() => {
+        setIsChecked(checked);
+    }, [checked]);
+
     const handleUpdateCheckbox = () => {
-        setIsChecked(!isChecked);
-        onChange();
-    }
-    const FlagComponent = Flags[flag];
+        const nextChecked = !isChecked;
+        setIsChecked(nextChecked);
+        onChange(nextChecked);
+    };
     return (
         <div>
             <div style={{
@@ -25,11 +30,7 @@ export default function Checkbox({
             }}>
                 <s-checkbox checked={isChecked} onChange={handleUpdateCheckbox} />
                 <div onClick={handleUpdateCheckbox} style={{ maxWidth: "fit-content", display: "flex", alignItems: "center", gap: "7px", flexWrap: "nowrap", cursor: "pointer" }}>
-                    {flag && (
-                        <div style={{ width: "20px", height: "20px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <FlagComponent />
-                        </div>
-                    )}
+                    <LanguageFlag flag={flag} />
                     {label && (
                         <s-text>{label}</s-text>
                     )}

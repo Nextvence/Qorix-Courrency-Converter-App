@@ -10,6 +10,7 @@ export async function defaultSettingsGeneral(admin) {
     storeDefaults: { currency: defaultCurrency },
     appBehavior: {
       enableCurrency: true,
+      enableLanguage: true,
       enableVisitorPreference: true,
       enableWidgetOnAllPages: true,
       exchangeRateFrequency: "24_hours",

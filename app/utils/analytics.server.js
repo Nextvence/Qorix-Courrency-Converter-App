@@ -1,6 +1,7 @@
 import db from "../db.server";
 
 const SWITCH_EVENT_TYPES = ["currency_switch_manual", "currency_switch_auto"];
+const LANGUAGE_EVENT_TYPES = ["language_switch_manual", "language_switch_auto"];
 
 function normalizeCount(value) {
   return Number(value ?? 0);
@@ -10,7 +11,13 @@ export async function ensureAnalyticsStorage() {
   // Prisma migrations manage table/index creation for all supported databases.
 }
 
-export async function recordAnalyticsEvent({ shop, visitorId, eventType, currencyCode = null, source = null }) {
+export async function recordAnalyticsEvent({
+  shop,
+  visitorId,
+  eventType,
+  currencyCode = null,
+  source = null,
+}) {
   await ensureAnalyticsStorage();
 
   await db.analyticsEvent.create({
@@ -24,9 +31,23 @@ export async function recordAnalyticsEvent({ shop, visitorId, eventType, currenc
   });
 }
 
-export async function getAnalyticsSummary({ shop, currentWeekStart, previousWeekStart }) {
+export async function getAnalyticsSummary({
+  shop,
+  currentWeekStart,
+  previousWeekStart,
+}) {
   await ensureAnalyticsStorage();
 
+  const currentWeek = { gte: currentWeekStart };
+  const previousWeek = { gte: previousWeekStart, lt: currentWeekStart };
+  const countLanguageSwitches = (createdAt) =>
+    db.analyticsEvent.count({
+      where: {
+        shop,
+        eventType: { in: LANGUAGE_EVENT_TYPES },
+        ...(createdAt ? { createdAt } : {}),
+      },
+    });
   const [
     sessionsThisWeekRows,
     totalSwitches,
@@ -36,14 +57,15 @@ export async function getAnalyticsSummary({ shop, currentWeekStart, previousWeek
     autoSwitches,
     latestSwitch,
     currencyGroups,
+    languageSwitches,
+    languageSwitchesThisWeek,
+    languageSwitchesPreviousWeek,
   ] = await Promise.all([
     db.analyticsEvent.groupBy({
       by: ["visitorId"],
       where: {
         shop,
-        createdAt: {
-          gte: currentWeekStart,
-        },
+        createdAt: currentWeek,
       },
     }),
     db.analyticsEvent.count({
@@ -60,9 +82,7 @@ export async function getAnalyticsSummary({ shop, currentWeekStart, previousWeek
         eventType: {
           in: SWITCH_EVENT_TYPES,
         },
-        createdAt: {
-          gte: currentWeekStart,
-        },
+        createdAt: currentWeek,
       },
     }),
     db.analyticsEvent.count({
@@ -71,10 +91,7 @@ export async function getAnalyticsSummary({ shop, currentWeekStart, previousWeek
         eventType: {
           in: SWITCH_EVENT_TYPES,
         },
-        createdAt: {
-          gte: previousWeekStart,
-          lt: currentWeekStart,
-        },
+        createdAt: previousWeek,
       },
     }),
     db.analyticsEvent.count({
@@ -120,12 +137,17 @@ export async function getAnalyticsSummary({ shop, currentWeekStart, previousWeek
         currencyCode: true,
       },
     }),
+    countLanguageSwitches(),
+    countLanguageSwitches(currentWeek),
+    countLanguageSwitches(previousWeek),
   ]);
 
   const topCurrencyGroup = currencyGroups
     .filter((group) => group.currencyCode)
     .sort((a, b) => {
-      const countDiff = normalizeCount(b?._count?.currencyCode) - normalizeCount(a?._count?.currencyCode);
+      const countDiff =
+        normalizeCount(b?._count?.currencyCode) -
+        normalizeCount(a?._count?.currencyCode);
 
       if (countDiff !== 0) {
         return countDiff;
@@ -139,10 +161,15 @@ export async function getAnalyticsSummary({ shop, currentWeekStart, previousWeek
     currencySwitches: normalizeCount(totalSwitches),
     currencySwitchesThisWeek: normalizeCount(currentWeekSwitches),
     currencySwitchesPreviousWeek: normalizeCount(previousWeekSwitches),
+    languageSwitches: normalizeCount(languageSwitches),
+    languageSwitchesThisWeek: normalizeCount(languageSwitchesThisWeek),
+    languageSwitchesPreviousWeek: normalizeCount(languageSwitchesPreviousWeek),
     manualSwitches: normalizeCount(manualSwitches),
     autoSwitches: normalizeCount(autoSwitches),
     topCurrency: topCurrencyGroup?.currencyCode || null,
-    lastSwitchAt: latestSwitch?.createdAt ? latestSwitch.createdAt.toISOString() : null,
+    lastSwitchAt: latestSwitch?.createdAt
+      ? latestSwitch.createdAt.toISOString()
+      : null,
     lastSwitchCurrency: latestSwitch?.currencyCode || null,
     lastSwitchSource: latestSwitch?.source || null,
   };
